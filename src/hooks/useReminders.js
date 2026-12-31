@@ -1,5 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { formatDateKey, getDayRecord } from '../store/useAgendaStore';
+import {
+  fetchPushConfig,
+  ensurePushSubscription,
+  getSavedPushSubscription,
+  computeDeliverAtMs,
+  scheduleBackgroundPush,
+  sendTestBackgroundPush,
+  cancelBackgroundPush,
+} from '../utils/pushClient';
 
 function playGentleChime() {
   try {
@@ -67,14 +76,33 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
   const [activeToasts, setActiveToasts] = useState([]);
   const [statusMessage, setStatusMessage] = useState('');
   const [isIosInstallNeeded] = useState(() => detectIosNonStandalone());
+  const [pushConfig, setPushConfig] = useState({
+    vapidReady: false,
+    scheduledReady: false,
+    vapidPublicKey: null,
+  });
+  const [pushSubscription, setPushSubscription] = useState(() => getSavedPushSubscription());
+  const [bgTestPending, setBgTestPending] = useState(false);
+
   const swRegRef = useRef(null);
 
-  // Register Service Worker immediately so Android Chrome & iOS PWAs can display OS notifications
+  const flashStatus = useCallback((msg) => {
+    setStatusMessage(msg);
+    setTimeout(() => {
+      setStatusMessage((curr) => (curr === msg ? '' : curr));
+    }, 7000);
+  }, []);
+
+  // Register Service Worker & fetch Vercel Web Push config
   useEffect(() => {
     let active = true;
-    getServiceWorkerRegistration().then((reg) => {
-      if (active && reg) {
-        swRegRef.current = reg;
+    Promise.all([getServiceWorkerRegistration(), fetchPushConfig()]).then(async ([reg, cfg]) => {
+      if (!active) return;
+      if (reg) swRegRef.current = reg;
+      setPushConfig(cfg);
+      if (reg && cfg.vapidReady && cfg.vapidPublicKey && getNotificationPermission() === 'granted') {
+        const sub = await ensurePushSubscription(reg, cfg.vapidPublicKey);
+        if (active && sub) setPushSubscription(sub);
       }
     });
     return () => {
@@ -82,19 +110,26 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
     };
   }, []);
 
-  const flashStatus = useCallback((msg) => {
-    setStatusMessage(msg);
-    setTimeout(() => {
-      setStatusMessage((curr) => (curr === msg ? '' : curr));
-    }, 5000);
-  }, []);
+  const ensureSubscriptionNow = useCallback(async () => {
+    const reg = swRegRef.current || (await getServiceWorkerRegistration());
+    if (reg) swRegRef.current = reg;
+    let cfg = pushConfig;
+    if (!cfg.vapidPublicKey) {
+      cfg = await fetchPushConfig();
+      setPushConfig(cfg);
+    }
+    if (!reg || !cfg.vapidReady || !cfg.vapidPublicKey) return null;
+    const sub = await ensurePushSubscription(reg, cfg.vapidPublicKey);
+    if (sub) setPushSubscription(sub);
+    return sub;
+  }, [pushConfig]);
 
   const requestPermission = useCallback(async () => {
     if (isIosInstallNeeded) {
       flashStatus(
         lang === 'es'
-          ? 'En iPhone: toca Compartir → "Agregar a pantalla de inicio" y abre la app desde ahí para activar notificaciones.'
-          : 'On iPhone: tap Share → "Add to Home Screen" and open the app from there to enable notifications.'
+          ? 'En iPhone: toca Compartir → "Agregar a pantalla de inicio" y abre la app desde ahí para recibir notificaciones incluso cerrada.'
+          : 'On iPhone: tap Share → "Add to Home Screen" and open the app from there for background notifications.'
       );
       return 'unsupported';
     }
@@ -106,12 +141,20 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
       const res = await Notification.requestPermission();
       setPermission(res);
       if (res === 'granted') {
-        swRegRef.current = await getServiceWorkerRegistration();
-        flashStatus(
-          lang === 'es'
-            ? '¡Listo! Notificaciones del teléfono activadas.'
-            : 'Phone notifications enabled!'
-        );
+        const sub = await ensureSubscriptionNow();
+        if (sub) {
+          flashStatus(
+            lang === 'es'
+              ? '¡Notificaciones en segundo plano activadas en este teléfono!'
+              : 'Background phone notifications enabled!'
+          );
+        } else {
+          flashStatus(
+            lang === 'es'
+              ? 'Notificaciones activadas en tu teléfono.'
+              : 'Phone notifications enabled!'
+          );
+        }
       } else if (res === 'denied') {
         flashStatus(
           lang === 'es'
@@ -123,7 +166,7 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
     } catch {
       return getNotificationPermission();
     }
-  }, [flashStatus, isIosInstallNeeded, lang]);
+  }, [ensureSubscriptionNow, flashStatus, isIosInstallNeeded, lang]);
 
   const sendSystemNotification = useCallback(
     async (payload) => {
@@ -147,7 +190,6 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
         data: { url: '/' },
       };
 
-      // Android Chrome & iOS Safari PWA REQUIRE ServiceWorkerRegistration.showNotification()!
       try {
         const reg = swRegRef.current || (await getServiceWorkerRegistration());
         if (reg && typeof reg.showNotification === 'function') {
@@ -156,10 +198,9 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
           return true;
         }
       } catch {
-        // fall through to Window Notification fallback
+        // fallback below
       }
 
-      // Desktop fallback if Service Worker isn't active
       try {
         if (typeof window !== 'undefined' && 'Notification' in window) {
           new Notification(titlePrefix, options);
@@ -193,6 +234,110 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
   const dismissToast = useCallback((toastId) => {
     setActiveToasts((prev) => prev.filter((item) => item.toastId !== toastId));
   }, []);
+
+  // Schedule a real background Web Push via Vercel + QStash so it arrives even when app is closed!
+  const scheduleTaskPush = useCallback(
+    async (dateKey, todo) => {
+      if (!todo || !todo.reminder || !todo.time) return null;
+      const deliverAt = computeDeliverAtMs(dateKey, todo.time, todo.reminderMinutesBefore);
+      if (!deliverAt || deliverAt < Date.now() - 60000) return null;
+
+      let sub = pushSubscription;
+      if (!sub && getNotificationPermission() === 'granted') {
+        sub = await ensureSubscriptionNow();
+      }
+      if (!sub) return null;
+
+      const title = lang === 'es' ? '🐾 Recordatorio Snoopy' : '🐾 Snoopy Reminder';
+      const bodyParts = [todo.text];
+      if (todo.time) bodyParts.push(`🕒 ${todo.time}`);
+      if (todo.notes) bodyParts.push(todo.notes);
+
+      const res = await scheduleBackgroundPush({
+        subscription: sub,
+        deliverAt,
+        title,
+        body: bodyParts.join(' · '),
+        tag: `snoopy-task-${todo.id}`,
+      });
+
+      if (res.ok && res.scheduled) {
+        flashStatus(
+          lang === 'es'
+            ? '🔔 Recordatorio programado en segundo plano (llegará aunque cierres la app).'
+            : '🔔 Background reminder scheduled (will arrive even if app is closed).'
+        );
+        return res.messageId || null;
+      }
+      return null;
+    },
+    [ensureSubscriptionNow, flashStatus, lang, pushSubscription]
+  );
+
+  const cancelTaskPush = useCallback(async (messageId) => {
+    if (!messageId) return;
+    await cancelBackgroundPush(messageId);
+  }, []);
+
+  // Test Push after 10 seconds so the user can close the app / lock phone and verify real background delivery!
+  const triggerClosedAppTest = useCallback(async () => {
+    if (isIosInstallNeeded) {
+      flashStatus(
+        lang === 'es'
+          ? 'En iPhone, primero agrégala a tu Pantalla de Inicio (Compartir → Agregar a pantalla de inicio) y ábrela desde ahí.'
+          : 'On iPhone, add this app to your Home Screen first and open it from there.'
+      );
+      return;
+    }
+
+    let currentPerm = getNotificationPermission();
+    if (currentPerm === 'default') {
+      currentPerm = await requestPermission();
+    }
+    if (currentPerm !== 'granted') {
+      flashStatus(
+        lang === 'es'
+          ? 'Permite las notificaciones primero para probar el envío con la app cerrada.'
+          : 'Please allow notifications first to test closed-app delivery.'
+      );
+      return;
+    }
+
+    const sub = pushSubscription || (await ensureSubscriptionNow());
+    if (!sub) {
+      // Fallback to immediate local test if VAPID keys are not yet configured in Vercel
+      await triggerTestReminder();
+      return;
+    }
+
+    setBgTestPending(true);
+    flashStatus(
+      lang === 'es'
+        ? '⏳ ¡Cierra la página o bloquea tu tlf ahora! Te llegará una notificación Push en 10 segundos...'
+        : '⏳ Close the app or lock your phone now! A real Push notification will arrive in 10 seconds...'
+    );
+
+    try {
+      const res = await sendTestBackgroundPush({
+        subscription: sub,
+        title: lang === 'es' ? '🐾 ¡Snoopy te avisa en segundo plano!' : '🐾 Snoopy Background Alert!',
+        body:
+          lang === 'es'
+            ? '¡Funcionó! Esta notificación llegó desde el servidor aunque cerraste la app.'
+            : 'It worked! This notification arrived from the server even while the app was closed.',
+        delaySeconds: 10,
+      });
+      if (!res.ok) {
+        flashStatus(
+          lang === 'es'
+            ? 'No se pudo enviar el Push de prueba. Verifica las variables VAPID en Vercel.'
+            : 'Could not send background push test. Check VAPID env vars on Vercel.'
+        );
+      }
+    } finally {
+      setBgTestPending(false);
+    }
+  }, [ensureSubscriptionNow, flashStatus, isIosInstallNeeded, lang, pushSubscription, requestPermission]);
 
   const triggerTestReminder = useCallback(async () => {
     let currentPerm = getNotificationPermission();
@@ -234,12 +379,13 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
     } else if (currentPerm === 'denied') {
       flashStatus(
         lang === 'es'
-          ? 'Las notificaciones del sistema están bloqueadas en tu navegador. Actívalas en Ajustes del sitio.'
+          ? 'Las notificaciones están bloqueadas en tu navegador. Actívalas en Ajustes del sitio.'
           : 'System notifications are blocked in your browser. Enable them in Site Settings.'
       );
     }
   }, [flashStatus, isIosInstallNeeded, lang, requestPermission, showNotification]);
 
+  // Foreground local fallback check (in case user hasn't configured QStash yet or has app open)
   useEffect(() => {
     if (!enabled) return undefined;
 
@@ -259,13 +405,25 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
         const targetMins = h * 60 + m - Number(todo.reminderMinutesBefore || 0);
         if (nowMins >= targetMins && nowMins <= targetMins + 30) {
           onMarkFired(todayKey, todo.id);
-          showNotification({
-            dateKey: todayKey,
-            todoId: todo.id,
-            text: todo.text,
-            notes: todo.notes,
-            time: todo.time,
-          });
+          // Avoid duplicate OS popup if QStash already scheduled background push for this task, still show in-app toast
+          if (todo.pushMessageId) {
+            const toastId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            setActiveToasts((prev) =>
+              [
+                { dateKey: todayKey, todoId: todo.id, text: todo.text, notes: todo.notes, time: todo.time, toastId },
+                ...prev,
+              ].slice(0, 4)
+            );
+            playGentleChime();
+          } else {
+            showNotification({
+              dateKey: todayKey,
+              todoId: todo.id,
+              text: todo.text,
+              notes: todo.notes,
+              time: todo.time,
+            });
+          }
         }
       });
     };
@@ -293,8 +451,15 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
     isIosInstallNeeded,
     statusMessage,
     activeToasts,
+    pushReady: Boolean(pushConfig.vapidReady && pushSubscription && permission === 'granted'),
+    vapidConfigured: pushConfig.vapidReady,
+    scheduledReady: pushConfig.scheduledReady,
+    bgTestPending,
     requestPermission,
     dismissToast,
     triggerTestReminder,
+    triggerClosedAppTest,
+    scheduleTaskPush,
+    cancelTaskPush,
   };
 }

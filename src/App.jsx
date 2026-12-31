@@ -110,6 +110,64 @@ export default function App() {
     setSettingsOpen(false);
   };
 
+  const handleAddTodoWithPush = useCallback(
+    async (targetDateKey, textOrPayload, legacyTag) => {
+      const created = store.addTodo(targetDateKey, textOrPayload, legacyTag);
+      if (created && created.reminder && created.time) {
+        const msgId = await reminders.scheduleTaskPush(targetDateKey, created);
+        if (msgId) {
+          store.updateTodo(targetDateKey, created.id, { pushMessageId: msgId });
+        }
+      }
+    },
+    [reminders, store]
+  );
+
+  const handleToggleTodoWithPush = useCallback(
+    (targetDateKey, todoId) => {
+      const rec = getDayRecord(state.days, targetDateKey);
+      const found = rec.todos.find((item) => item.id === todoId);
+      if (found && !found.done && found.pushMessageId) {
+        reminders.cancelTaskPush(found.pushMessageId);
+      }
+      store.toggleTodo(targetDateKey, todoId);
+    },
+    [reminders, state.days, store]
+  );
+
+  const handleDeleteTodoWithPush = useCallback(
+    (targetDateKey, todoId) => {
+      const rec = getDayRecord(state.days, targetDateKey);
+      const found = rec.todos.find((item) => item.id === todoId);
+      if (found && found.pushMessageId) {
+        reminders.cancelTaskPush(found.pushMessageId);
+      }
+      store.deleteTodo(targetDateKey, todoId);
+    },
+    [reminders, state.days, store]
+  );
+
+  const handleUpdateTodoWithPush = useCallback(
+    async (targetDateKey, todoId, patch) => {
+      const rec = getDayRecord(state.days, targetDateKey);
+      const found = rec.todos.find((item) => item.id === todoId);
+      if (found && patch.reminder === false && found.pushMessageId) {
+        reminders.cancelTaskPush(found.pushMessageId);
+        store.updateTodo(targetDateKey, todoId, { ...patch, pushMessageId: null });
+        return;
+      }
+      store.updateTodo(targetDateKey, todoId, patch);
+      if (found && patch.reminder === true && (patch.time || found.time)) {
+        const updated = { ...found, ...patch };
+        const msgId = await reminders.scheduleTaskPush(targetDateKey, updated);
+        if (msgId) {
+          store.updateTodo(targetDateKey, todoId, { pushMessageId: msgId });
+        }
+      }
+    },
+    [reminders, state.days, store]
+  );
+
   const handleOpenDayInToday = (targetDateKey) => {
     setDateKey(targetDateKey);
     setActiveTab('today');
@@ -213,18 +271,23 @@ export default function App() {
             onUpdateSettings={store.updateSettings}
             onSetPriority={store.setPriority}
             onTogglePriority={store.togglePriority}
-            onAddTodo={store.addTodo}
-            onUpdateTodo={store.updateTodo}
-            onToggleTodo={store.toggleTodo}
-            onDeleteTodo={store.deleteTodo}
+            onAddTodo={handleAddTodoWithPush}
+            onUpdateTodo={handleUpdateTodoWithPush}
+            onToggleTodo={handleToggleTodoWithPush}
+            onDeleteTodo={handleDeleteTodoWithPush}
             onGoToReset={() => setActiveTab('reset')}
             onGoToCalendar={() => setActiveTab('calendar')}
             onOpenSettings={() => setSettingsOpen(true)}
             notificationPermission={reminders.permission}
             isIosInstallNeeded={reminders.isIosInstallNeeded}
             notificationStatus={reminders.statusMessage}
+            pushReady={reminders.pushReady}
+            vapidConfigured={reminders.vapidConfigured}
+            scheduledReady={reminders.scheduledReady}
+            bgTestPending={reminders.bgTestPending}
             onRequestNotificationPermission={reminders.requestPermission}
             onTestReminder={reminders.triggerTestReminder}
+            onTestClosedApp={reminders.triggerClosedAppTest}
           />
         )}
 
@@ -297,14 +360,19 @@ export default function App() {
             todayKey={todayKey}
             t={t}
             onOpenDayInToday={handleOpenDayInToday}
-            onAddTodo={store.addTodo}
-            onToggleTodo={store.toggleTodo}
-            onDeleteTodo={store.deleteTodo}
+            onAddTodo={handleAddTodoWithPush}
+            onToggleTodo={handleToggleTodoWithPush}
+            onDeleteTodo={handleDeleteTodoWithPush}
             notificationPermission={reminders.permission}
             isIosInstallNeeded={reminders.isIosInstallNeeded}
             notificationStatus={reminders.statusMessage}
+            pushReady={reminders.pushReady}
+            vapidConfigured={reminders.vapidConfigured}
+            scheduledReady={reminders.scheduledReady}
+            bgTestPending={reminders.bgTestPending}
             onRequestNotificationPermission={reminders.requestPermission}
             onTestReminder={reminders.triggerTestReminder}
+            onTestClosedApp={reminders.triggerClosedAppTest}
           />
         )}
 
@@ -330,7 +398,7 @@ export default function App() {
         toasts={reminders.activeToasts}
         lang={activeLang}
         onDismiss={reminders.dismissToast}
-        onCompleteTask={store.toggleTodo}
+        onCompleteTask={handleToggleTodoWithPush}
       />
 
       {settingsOpen && (

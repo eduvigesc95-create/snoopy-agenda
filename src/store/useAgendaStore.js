@@ -251,12 +251,14 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
         reminder: isObj ? Boolean(textOrPayload.reminder) : false,
         reminderMinutesBefore: isObj ? Number(textOrPayload.reminderMinutesBefore || 0) : 0,
         reminderFired: false,
+        pushMessageId: null,
       };
 
       updateDay(dateKey, (day) => ({
         ...day,
         todos: [...day.todos, newTodo],
       }));
+      return newTodo;
     },
     [updateDay]
   );

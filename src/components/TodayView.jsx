@@ -61,8 +61,13 @@ export default function TodayView({
   notificationPermission,
   isIosInstallNeeded,
   notificationStatus,
+  pushReady,
+  vapidConfigured,
+  scheduledReady,
+  bgTestPending,
   onRequestNotificationPermission,
   onTestReminder,
+  onTestClosedApp,
 }) {
   const isEs = state.lang === 'es';
   const [editingWord, setEditingWord] = useState(false);
@@ -375,16 +380,42 @@ export default function TodayView({
                 onClick={onTestReminder}
               >
                 <BellRing size={13} />
-                {isEs ? 'Probar en mi tlf' : 'Test on phone'}
+                {isEs ? 'Probar ahora' : 'Test now'}
               </button>
+              {vapidConfigured && (
+                <button
+                  type="button"
+                  className="btn-soft"
+                  style={{ padding: '6px 12px', fontSize: '0.76rem' }}
+                  onClick={onTestClosedApp}
+                  disabled={bgTestPending}
+                >
+                  <Smartphone size={13} />
+                  {bgTestPending
+                    ? isEs
+                      ? 'Enviando en 10s...'
+                      : 'Sending in 10s...'
+                    : isEs
+                      ? 'Probar app cerrada (10s)'
+                      : 'Test closed app (10s)'}
+                </button>
+              )}
             </div>
           </div>
+          {pushReady && scheduledReady && (
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2b8a5b' }}>
+              ✅{' '}
+              {isEs
+                ? 'Push en segundo plano activo — tus avisos llegan aunque cierres la app.'
+                : 'Background Push active — alerts arrive even when app is closed.'}
+            </span>
+          )}
           {isIosInstallNeeded && (
             <span style={{ fontSize: '0.76rem', color: 'var(--accent-text)' }}>
               📱{' '}
               {isEs
-                ? 'En iPhone: pulsa Compartir → "Agregar a pantalla de inicio" para recibir notificaciones del teléfono.'
-                : 'On iPhone: tap Share → "Add to Home Screen" for native phone notifications.'}
+                ? 'En iPhone: pulsa Compartir → "Agregar a pantalla de inicio" para recibir notificaciones incluso cerrada.'
+                : 'On iPhone: tap Share → "Add to Home Screen" for closed-app phone notifications.'}
             </span>
           )}
           {notificationStatus && (

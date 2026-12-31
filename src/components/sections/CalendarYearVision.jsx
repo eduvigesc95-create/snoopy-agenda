@@ -46,8 +46,13 @@ export function CalendarView({
   notificationPermission,
   isIosInstallNeeded,
   notificationStatus,
+  pushReady,
+  vapidConfigured,
+  scheduledReady,
+  bgTestPending,
   onRequestNotificationPermission,
   onTestReminder,
+  onTestClosedApp,
 }) {
   const s = t.sections.calendar;
   const isEs = state.lang === 'es';
@@ -408,15 +413,33 @@ export function CalendarView({
                         onClick={onTestReminder}
                       >
                         <BellRing size={13} />
-                        {isEs ? 'Probar en mi tlf' : 'Test on phone'}
+                        {isEs ? 'Probar ahora' : 'Test now'}
                       </button>
+                      {vapidConfigured && (
+                        <button
+                          type="button"
+                          id="btn-test-closed-app"
+                          className="btn-soft cal-test-btn"
+                          onClick={onTestClosedApp}
+                          disabled={bgTestPending}
+                        >
+                          <Smartphone size={13} />
+                          {bgTestPending
+                            ? isEs
+                              ? 'Enviando en 10s...'
+                              : 'Sending in 10s...'
+                            : isEs
+                              ? 'Probar app cerrada (10s)'
+                              : 'Test closed app (10s)'}
+                        </button>
+                      )}
                     </div>
                     {isIosInstallNeeded ? (
                       <span style={{ fontSize: '0.75rem', color: 'var(--accent-text)', lineHeight: 1.4 }}>
                         📱{' '}
                         {isEs
-                          ? 'En iPhone: pulsa Compartir → "Agregar a pantalla de inicio" y abre la app desde ahí para recibir notificaciones en el teléfono.'
-                          : 'On iPhone: tap Share → "Add to Home Screen" and open from there for native phone notifications.'}
+                          ? 'En iPhone: pulsa Compartir → "Agregar a pantalla de inicio" y abre la app desde ahí para recibir notificaciones incluso cerrada.'
+                          : 'On iPhone: tap Share → "Add to Home Screen" and open from there for background phone notifications.'}
                       </span>
                     ) : notificationPermission === 'default' ? (
                       <button
@@ -426,14 +449,35 @@ export function CalendarView({
                       >
                         <Smartphone size={12} style={{ verticalAlign: -2, marginRight: 4 }} />
                         {isEs
-                          ? 'Activar notificaciones en mi teléfono'
-                          : 'Enable phone notifications'}
+                          ? 'Activar notificaciones en segundo plano en mi tlf'
+                          : 'Enable background phone notifications'}
                       </button>
                     ) : notificationPermission === 'denied' ? (
                       <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
                         {isEs
                           ? 'Notificaciones bloqueadas en el navegador — actívalas en Ajustes del sitio (candado de la barra) o usa 📅 para alarma en tu calendario.'
                           : 'Notifications blocked in browser settings — enable in Site Settings or use 📅 for phone calendar alarm.'}
+                      </span>
+                    ) : pushReady && scheduledReady ? (
+                      <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#2b8a5b' }}>
+                        ✅{' '}
+                        {isEs
+                          ? 'Push en segundo plano activo (llega aunque cierres la app).'
+                          : 'Background Push active (arrives even when app is closed).'}
+                      </span>
+                    ) : pushReady && !scheduledReady ? (
+                      <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
+                        ⚡{' '}
+                        {isEs
+                          ? 'Push conectado. Agrega QSTASH_TOKEN en Vercel para entregas programadas con la app cerrada.'
+                          : 'Push connected. Add QSTASH_TOKEN in Vercel for scheduled closed-app delivery.'}
+                      </span>
+                    ) : !vapidConfigured ? (
+                      <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
+                        ☁️{' '}
+                        {isEs
+                          ? 'Para notificaciones con la app cerrada, configura VAPID y QSTASH_TOKEN en Vercel (o usa 📅 para alarma nativa).'
+                          : 'For closed-app notifications, add VAPID & QSTASH_TOKEN in Vercel (or use 📅 for native alarm).'}
                       </span>
                     ) : null}
                     {notificationStatus && (
