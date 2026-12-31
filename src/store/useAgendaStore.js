@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db, isFirebaseConfigured, handleFirestoreError, OperationType } from '../firebase';
 
 const STORAGE_KEY = 'snoopy_agenda_v1';
 
@@ -24,7 +26,7 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
   const today = new Date();
   const year = today.getFullYear();
   return {
-    userName: defaultUserName || 'Snoopy Lover',
+    userName: (defaultUserName || 'Snoopy Lover').slice(0, 60),
     lang: 'es',
     year,
     wordOfYear: 'depende de ti',
@@ -32,6 +34,7 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
     skyMode: 'auto',
     points: 0,
     updatedAt: 0,
+    createdAt: Date.now(),
     days: {},
     goals: [
       { id: 'g1', title: 'Mantener una rutina bonita cada mañana', category: 'Personal', progress: 35 },
@@ -87,6 +90,47 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
   };
 }
 
+// Strip any undefined values and guarantee exact schema compliance with firestore.rules
+function sanitizeForFirestore(state, uid, email, createdAtFallback) {
+  const cleanJson = JSON.parse(JSON.stringify(state));
+  const validLang = cleanJson.lang === 'en' ? 'en' : 'es';
+  const validCompanion = ['amor', 'clasico', 'musica'].includes(cleanJson.companion)
+    ? cleanJson.companion
+    : 'amor';
+  const validSky = ['auto', 'dawn', 'day', 'sunset', 'night'].includes(cleanJson.skyMode)
+    ? cleanJson.skyMode
+    : 'auto';
+  const safeYear = Math.max(2020, Math.min(2099, Math.round(Number(cleanJson.year) || new Date().getFullYear())));
+  const safePoints = Math.max(0, Math.min(10000000, Math.round(Number(cleanJson.points) || 0)));
+  const safeUserName = String(cleanJson.userName || 'Snoopy Lover').trim().slice(0, 60) || 'Snoopy Lover';
+  const safeWord = String(cleanJson.wordOfYear || 'depende de ti').slice(0, 60);
+
+  const payload = {
+    uid,
+    userName: safeUserName,
+    lang: validLang,
+    year: safeYear,
+    wordOfYear: safeWord,
+    companion: validCompanion,
+    skyMode: validSky,
+    points: safePoints,
+    updatedAt: Math.max(0, Math.round(Number(cleanJson.updatedAt) || Date.now())),
+    createdAt: Math.max(0, Math.round(Number(cleanJson.createdAt) || createdAtFallback || Date.now())),
+    days: cleanJson.days && typeof cleanJson.days === 'object' ? cleanJson.days : {},
+    goals: Array.isArray(cleanJson.goals) ? cleanJson.goals.slice(0, 200) : [],
+    content: Array.isArray(cleanJson.content) ? cleanJson.content.slice(0, 300) : [],
+    transactions: Array.isArray(cleanJson.transactions) ? cleanJson.transactions.slice(0, 1000) : [],
+    habits: Array.isArray(cleanJson.habits) ? cleanJson.habits.slice(0, 100) : [],
+    resets: cleanJson.resets && typeof cleanJson.resets === 'object' ? cleanJson.resets : {},
+    visionItems: Array.isArray(cleanJson.visionItems) ? cleanJson.visionItems.slice(0, 100) : [],
+  };
+
+  if (email && typeof email === 'string') {
+    payload.email = email.slice(0, 320);
+  }
+  return payload;
+}
+
 export function getDayRecord(days, dateKey) {
   return (
     days[dateKey] || {
@@ -135,9 +179,9 @@ export function computeLevel(points) {
   return Math.max(1, Math.floor(points / 100) + 1);
 }
 
-export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lover', authToken = null) {
+export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover', userEmail = '') {
+  const isCloud = Boolean(isFirebaseConfigured && accountId);
   const storageKey = accountId ? `${STORAGE_KEY}_${accountId}` : STORAGE_KEY;
-  const isCloud = Boolean(authToken && accountId && accountId !== 'guest');
 
   const loadLocalForKey = useCallback((key, fallbackName) => {
     try {
@@ -147,7 +191,7 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
         return { ...createInitialState(fallbackName), ...parsed };
       }
     } catch {
-      // ignore corrupted storage
+      // ignore corrupted cache
     }
     return createInitialState(fallbackName);
   }, []);
@@ -157,11 +201,11 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
   const [syncStatus, setSyncStatus] = useState(() => (isCloud ? 'syncing' : 'local'));
 
   const hydratedRef = useRef(!isCloud);
-  const skipNextCloudPushRef = useRef(false);
+  const skipNextWriteRef = useRef(false);
+  const createdAtRef = useRef(Date.now());
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  // Stamp updatedAt on every user-triggered state mutation
   const mutateState = useCallback((updater) => {
     setState((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
@@ -169,118 +213,119 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
     });
   }, []);
 
-  // Reload local cache when switching accounts
+  // Reset local cache & hydration flag when switching signed-in user
   useEffect(() => {
     hydratedRef.current = !isCloud;
-    skipNextCloudPushRef.current = true;
-    setState(loadLocalForKey(storageKey, defaultUserName));
+    skipNextWriteRef.current = true;
+    const localState = loadLocalForKey(storageKey, defaultUserName);
+    createdAtRef.current = localState.createdAt || Date.now();
+    setState(localState);
     setSyncStatus(isCloud ? 'syncing' : 'local');
   }, [storageKey, defaultUserName, isCloud, loadLocalForKey]);
 
-  // Pull from cloud on login / account switch / tab refocus (cross-device sync!)
-  const pullFromCloud = useCallback(async () => {
-    if (!isCloud || !authToken) return;
-    try {
-      setSyncStatus('syncing');
-      const res = await fetch('/api/agenda', {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${authToken}` },
-        cache: 'no-store',
-      });
-      if (!res.ok) {
-        setSyncStatus('sync_error');
-        hydratedRef.current = true;
-        return;
-      }
-      const json = await res.json().catch(() => ({}));
-      const cloudData = json?.data;
+  // Real-time Firestore listener (instant sync across phone, PC, tablet!)
+  useEffect(() => {
+    if (!isCloud || !accountId) return undefined;
 
-      if (cloudData && typeof cloudData === 'object') {
-        const localUpdated = stateRef.current?.updatedAt || 0;
-        const cloudUpdated = cloudData.updatedAt || 1;
-        // Always hydrate from cloud on initial load OR whenever cloud has newer changes from another device
-        if (!hydratedRef.current || cloudUpdated > localUpdated) {
-          skipNextCloudPushRef.current = true;
-          const merged = { ...createInitialState(defaultUserName), ...cloudData };
-          setState(merged);
+    const userDocRef = doc(db, 'users', accountId);
+    setSyncStatus('syncing');
+
+    const unsub = onSnapshot(
+      userDocRef,
+      async (snap) => {
+        if (snap.exists()) {
+          const cloudData = snap.data();
+          if (cloudData.createdAt) {
+            createdAtRef.current = cloudData.createdAt;
+          }
+          const localUpdated = stateRef.current?.updatedAt || 0;
+          const cloudUpdated = cloudData.updatedAt || 0;
+
+          if (!hydratedRef.current || cloudUpdated >= localUpdated) {
+            skipNextWriteRef.current = true;
+            const merged = { ...createInitialState(defaultUserName), ...cloudData };
+            setState(merged);
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(merged));
+            } catch {
+              // ignore cache error
+            }
+          }
+          hydratedRef.current = true;
+          setSyncStatus('cloud_synced');
+        } else {
+          // First login / brand-new account: create user document in Firestore immediately
+          const now = Date.now();
+          createdAtRef.current = now;
+          const initialPayload = sanitizeForFirestore(
+            { ...createInitialState(defaultUserName), updatedAt: now, createdAt: now },
+            accountId,
+            userEmail,
+            now
+          );
+          hydratedRef.current = true;
+          skipNextWriteRef.current = true;
+          setState(initialPayload);
           try {
-            localStorage.setItem(storageKey, JSON.stringify(merged));
-          } catch {
-            // ignore
+            await setDoc(userDocRef, initialPayload);
+            setSyncStatus('cloud_synced');
+          } catch (err) {
+            handleFirestoreError(err, OperationType.CREATE, `users/${accountId}`);
+            setSyncStatus('sync_error');
           }
         }
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, `users/${accountId}`);
         hydratedRef.current = true;
-        setSyncStatus('cloud_synced');
-      } else {
-        // Brand-new cloud account: seed cloud with initial state immediately
-        hydratedRef.current = true;
-        const initial = { ...stateRef.current, updatedAt: Date.now() };
-        skipNextCloudPushRef.current = true;
-        setState(initial);
-        await fetch('/api/agenda', {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ data: initial }),
-        });
-        setSyncStatus('cloud_synced');
+        setSyncStatus('sync_error');
       }
-    } catch {
-      hydratedRef.current = true;
+    );
+
+    return () => unsub();
+  }, [isCloud, accountId, defaultUserName, userEmail, storageKey]);
+
+  const forceCloudSync = useCallback(async () => {
+    if (!isCloud || !accountId) return;
+    setSyncStatus('syncing');
+    try {
+      const userDocRef = doc(db, 'users', accountId);
+      const payload = sanitizeForFirestore(stateRef.current, accountId, userEmail, createdAtRef.current);
+      await setDoc(userDocRef, payload);
+      setSyncStatus('cloud_synced');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `users/${accountId}`);
       setSyncStatus('sync_error');
     }
-  }, [authToken, defaultUserName, isCloud, storageKey]);
+  }, [isCloud, accountId, userEmail]);
 
-  useEffect(() => {
-    if (!isCloud) return undefined;
-    pullFromCloud();
-
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') {
-        pullFromCloud();
-      }
-    };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onFocus);
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onFocus);
-    };
-  }, [isCloud, pullFromCloud]);
-
-  // Persist to localStorage immediately + debounce sync to cloud DB
+  // Save to local cache immediately + debounced write to Firestore on every user edit
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
       setSavePulse(true);
       const pulseTimer = setTimeout(() => setSavePulse(false), 900);
 
-      if (!isCloud || !authToken || !hydratedRef.current) {
+      if (!isCloud || !accountId || !hydratedRef.current) {
         return () => clearTimeout(pulseTimer);
       }
-      if (skipNextCloudPushRef.current) {
-        skipNextCloudPushRef.current = false;
+      if (skipNextWriteRef.current) {
+        skipNextWriteRef.current = false;
         return () => clearTimeout(pulseTimer);
       }
 
       setSyncStatus('syncing');
       const syncTimer = setTimeout(async () => {
         try {
-          const res = await fetch('/api/agenda', {
-            method: 'PUT',
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ data: state }),
-          });
-          setSyncStatus(res.ok ? 'cloud_synced' : 'sync_error');
-        } catch {
+          const userDocRef = doc(db, 'users', accountId);
+          const payload = sanitizeForFirestore(state, accountId, userEmail, createdAtRef.current);
+          await setDoc(userDocRef, payload);
+          setSyncStatus('cloud_synced');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `users/${accountId}`);
           setSyncStatus('sync_error');
         }
-      }, 550);
+      }, 400);
 
       return () => {
         clearTimeout(pulseTimer);
@@ -289,7 +334,7 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
     } catch {
       return undefined;
     }
-  }, [state, storageKey, isCloud, authToken]);
+  }, [state, storageKey, isCloud, accountId, userEmail]);
 
   const updateSettings = useCallback(
     (patch) => {
@@ -629,7 +674,7 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
     state,
     savePulse,
     syncStatus,
-    pullFromCloud,
+    pullFromCloud: forceCloudSync,
     updateSettings,
     updateDay,
     setPriority,

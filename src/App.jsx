@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Menu } from 'lucide-react';
 import { COMPANIONS, resolveSkyMode } from './data/themes';
 import { TRANSLATIONS } from './data/i18n';
@@ -9,7 +9,7 @@ import {
   computeStreak,
   computeLevel,
 } from './store/useAgendaStore';
-import { getActiveSession, clearSession } from './store/authStore';
+import { getActiveSession, clearSession, subscribeAuthSession } from './store/authStore';
 import { useReminders } from './hooks/useReminders';
 import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
@@ -34,16 +34,25 @@ import {
 
 export default function App() {
   const [session, setSession] = useState(() => getActiveSession());
+  const [authReady, setAuthReady] = useState(false);
   const [preAuthPrefs, setPreAuthPrefs] = useState(() => ({
     companion: 'amor',
     skyMode: 'sunset',
     lang: 'es',
   }));
 
+  useEffect(() => {
+    const unsub = subscribeAuthSession((nextSession) => {
+      setSession(nextSession);
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
   const store = useAgendaStore(
-    session?.id || 'guest',
+    session?.id || null,
     session?.name || 'Snoopy Lover',
-    session?.token || null
+    session?.email || ''
   );
   const { state } = store;
 
@@ -102,13 +111,13 @@ export default function App() {
     setActiveTab('today');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setPreAuthPrefs({
       companion: state.companion || 'amor',
       skyMode: state.skyMode || 'sunset',
       lang: state.lang || 'es',
     });
-    clearSession();
+    await clearSession();
     setSession(null);
     setMobileMenuOpen(false);
     setSettingsOpen(false);
@@ -176,6 +185,35 @@ export default function App() {
     setDateKey(targetDateKey);
     setActiveTab('today');
   };
+
+  if (!authReady) {
+    return (
+      <div
+        className={`agenda-shell ${sky.isDark ? 'is-night' : ''}`}
+        style={{
+          ...cssVars,
+          padding: 0,
+          gap: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <div
+          className="glass-card"
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '24px 34px' }}
+        >
+          <img
+            src={companion.sprite}
+            alt="Snoopy"
+            style={{ width: 68, height: 68, objectFit: 'contain' }}
+          />
+          <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem' }}>
+            {activeLang === 'es' ? 'Abriendo tu Agenda Snoopy...' : 'Opening your Snoopy Planner...'}
+          </strong>
+        </div>
+      </div>
+    );
+  }
 
   if (!session) {
     return (
