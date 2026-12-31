@@ -221,6 +221,8 @@ export default function App() {
             onGoToCalendar={() => setActiveTab('calendar')}
             onOpenSettings={() => setSettingsOpen(true)}
             notificationPermission={reminders.permission}
+            isIosInstallNeeded={reminders.isIosInstallNeeded}
+            notificationStatus={reminders.statusMessage}
             onRequestNotificationPermission={reminders.requestPermission}
             onTestReminder={reminders.triggerTestReminder}
           />
@@ -299,6 +301,8 @@ export default function App() {
             onToggleTodo={store.toggleTodo}
             onDeleteTodo={store.deleteTodo}
             notificationPermission={reminders.permission}
+            isIosInstallNeeded={reminders.isIosInstallNeeded}
+            notificationStatus={reminders.statusMessage}
             onRequestNotificationPermission={reminders.requestPermission}
             onTestReminder={reminders.triggerTestReminder}
           />

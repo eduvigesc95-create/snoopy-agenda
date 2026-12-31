@@ -12,6 +12,8 @@ import {
   ChevronDown,
   ChevronUp,
   CalendarPlus,
+  Smartphone,
+  CalendarCheck,
 } from 'lucide-react';
 import {
   formatDateKey,
@@ -20,6 +22,7 @@ import {
   computeDayProgress,
 } from '../../store/useAgendaStore';
 import { SPRITES, resolveSprite } from '../../assets/sprites';
+import { downloadPhoneCalendarAlarm } from '../../utils/calendarExport';
 
 function sortTodosByTime(todos) {
   return [...todos].sort((a, b) => {
@@ -41,6 +44,8 @@ export function CalendarView({
   onToggleTodo,
   onDeleteTodo,
   notificationPermission,
+  isIosInstallNeeded,
+  notificationStatus,
   onRequestNotificationPermission,
   onTestReminder,
 }) {
@@ -403,25 +408,37 @@ export function CalendarView({
                         onClick={onTestReminder}
                       >
                         <BellRing size={13} />
-                        {isEs ? 'Probar aviso' : 'Test alert'}
+                        {isEs ? 'Probar en mi tlf' : 'Test on phone'}
                       </button>
                     </div>
-                    {notificationPermission === 'default' && (
+                    {isIosInstallNeeded ? (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--accent-text)', lineHeight: 1.4 }}>
+                        📱{' '}
+                        {isEs
+                          ? 'En iPhone: pulsa Compartir → "Agregar a pantalla de inicio" y abre la app desde ahí para recibir notificaciones en el teléfono.'
+                          : 'On iPhone: tap Share → "Add to Home Screen" and open from there for native phone notifications.'}
+                      </span>
+                    ) : notificationPermission === 'default' ? (
                       <button
                         type="button"
                         className="cal-perm-link"
                         onClick={onRequestNotificationPermission}
                       >
+                        <Smartphone size={12} style={{ verticalAlign: -2, marginRight: 4 }} />
                         {isEs
-                          ? 'Permitir notificaciones del navegador'
-                          : 'Enable browser notifications'}
+                          ? 'Activar notificaciones en mi teléfono'
+                          : 'Enable phone notifications'}
                       </button>
-                    )}
-                    {notificationPermission === 'denied' && (
+                    ) : notificationPermission === 'denied' ? (
                       <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
                         {isEs
-                          ? 'Notificaciones del sistema bloqueadas — se mostrará aviso dentro de la app.'
-                          : 'Browser notifications blocked — in-app Snoopy alerts will still show.'}
+                          ? 'Notificaciones bloqueadas en el navegador — actívalas en Ajustes del sitio (candado de la barra) o usa 📅 para alarma en tu calendario.'
+                          : 'Notifications blocked in browser settings — enable in Site Settings or use 📅 for phone calendar alarm.'}
+                      </span>
+                    ) : null}
+                    {notificationStatus && (
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2b8a5b' }}>
+                        {notificationStatus}
                       </span>
                     )}
                   </div>
@@ -486,6 +503,29 @@ export function CalendarView({
                       )}
                       {item.notes && <p className="task-notes-preview">{item.notes}</p>}
                     </div>
+                    {item.time && (
+                      <button
+                        type="button"
+                        className="icon-mini-btn"
+                        onClick={() =>
+                          downloadPhoneCalendarAlarm({
+                            dateKey: selectedKey,
+                            title: item.text,
+                            notes: item.notes,
+                            time: item.time,
+                            minutesBefore: item.reminderMinutesBefore,
+                          })
+                        }
+                        title={
+                          isEs
+                            ? 'Guardar alarma en el calendario del teléfono (.ics)'
+                            : 'Save alarm to phone calendar (.ics)'
+                        }
+                        aria-label={isEs ? 'Guardar en calendario del teléfono' : 'Save to phone calendar'}
+                      >
+                        <CalendarCheck size={15} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="delete-btn"

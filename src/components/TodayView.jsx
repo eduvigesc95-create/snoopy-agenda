@@ -16,10 +16,13 @@ import {
   BellRing,
   CalendarDays,
   ListChecks,
+  Smartphone,
+  CalendarCheck,
 } from 'lucide-react';
 import MountainScene from './MountainScene';
 import { COMPANIONS } from '../data/themes';
 import { SPRITES } from '../assets/sprites';
+import { downloadPhoneCalendarAlarm } from '../utils/calendarExport';
 import {
   parseDateKey,
   shiftDateKey,
@@ -56,6 +59,8 @@ export default function TodayView({
   onGoToCalendar,
   onOpenSettings,
   notificationPermission,
+  isIosInstallNeeded,
+  notificationStatus,
   onRequestNotificationPermission,
   onTestReminder,
 }) {
@@ -350,15 +355,43 @@ export default function TodayView({
               <BellRing size={16} />
               {isEs ? 'Recordatorios programados hoy' : "Today's reminders"}
             </span>
-            <button
-              type="button"
-              className="btn-soft"
-              style={{ padding: '5px 12px', fontSize: '0.76rem' }}
-              onClick={onTestReminder}
-            >
-              {isEs ? 'Probar notificación' : 'Test notification'}
-            </button>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {notificationPermission !== 'granted' && !isIosInstallNeeded && (
+                <button
+                  type="button"
+                  id="btn-enable-phone-notifs"
+                  className="btn-primary"
+                  style={{ padding: '6px 13px', fontSize: '0.76rem' }}
+                  onClick={onRequestNotificationPermission}
+                >
+                  <Smartphone size={13} />
+                  {isEs ? 'Activar en mi tlf' : 'Enable on phone'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-soft"
+                style={{ padding: '6px 12px', fontSize: '0.76rem' }}
+                onClick={onTestReminder}
+              >
+                <BellRing size={13} />
+                {isEs ? 'Probar en mi tlf' : 'Test on phone'}
+              </button>
+            </div>
           </div>
+          {isIosInstallNeeded && (
+            <span style={{ fontSize: '0.76rem', color: 'var(--accent-text)' }}>
+              📱{' '}
+              {isEs
+                ? 'En iPhone: pulsa Compartir → "Agregar a pantalla de inicio" para recibir notificaciones del teléfono.'
+                : 'On iPhone: tap Share → "Add to Home Screen" for native phone notifications.'}
+            </span>
+          )}
+          {notificationStatus && (
+            <span style={{ fontSize: '0.77rem', fontWeight: 600, color: '#2b8a5b' }}>
+              {notificationStatus}
+            </span>
+          )}
           <div className="reminders-chip-list">
             {activeReminders.map((rem) => (
               <div key={rem.id} className="reminder-pill-chip">
@@ -614,27 +647,50 @@ export default function TodayView({
                 </div>
 
                 {todo.time && !todo.done && (
-                  <button
-                    type="button"
-                    className={`icon-mini-btn ${todo.reminder ? 'bell-active' : ''}`}
-                    onClick={() =>
-                      onUpdateTodo(dateKey, todo.id, {
-                        reminder: !todo.reminder,
-                        reminderFired: false,
-                      })
-                    }
-                    title={
-                      todo.reminder
-                        ? isEs
-                          ? 'Desactivar recordatorio'
-                          : 'Disable reminder'
-                        : isEs
-                          ? 'Activar recordatorio'
-                          : 'Enable reminder'
-                    }
-                  >
-                    <Bell size={15} />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="icon-mini-btn"
+                      onClick={() =>
+                        downloadPhoneCalendarAlarm({
+                          dateKey,
+                          title: todo.text,
+                          notes: todo.notes,
+                          time: todo.time,
+                          minutesBefore: todo.reminderMinutesBefore,
+                        })
+                      }
+                      title={
+                        isEs
+                          ? 'Guardar alarma en el calendario del teléfono (.ics)'
+                          : 'Save alarm to phone calendar (.ics)'
+                      }
+                      aria-label={isEs ? 'Guardar en calendario del teléfono' : 'Save to phone calendar'}
+                    >
+                      <CalendarCheck size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`icon-mini-btn ${todo.reminder ? 'bell-active' : ''}`}
+                      onClick={() =>
+                        onUpdateTodo(dateKey, todo.id, {
+                          reminder: !todo.reminder,
+                          reminderFired: false,
+                        })
+                      }
+                      title={
+                        todo.reminder
+                          ? isEs
+                            ? 'Desactivar recordatorio'
+                            : 'Disable reminder'
+                          : isEs
+                            ? 'Activar recordatorio'
+                            : 'Enable reminder'
+                      }
+                    >
+                      <Bell size={15} />
+                    </button>
+                  </>
                 )}
 
                 <button
