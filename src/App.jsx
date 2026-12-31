@@ -9,6 +9,8 @@ import {
   computeStreak,
   computeLevel,
 } from './store/useAgendaStore';
+import { getActiveSession, clearSession } from './store/authStore';
+import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
 import TodayView from './components/TodayView';
 import SettingsModal from './components/SettingsModal';
@@ -29,7 +31,14 @@ import {
 } from './components/sections/CalendarYearVision';
 
 export default function App() {
-  const store = useAgendaStore();
+  const [session, setSession] = useState(() => getActiveSession());
+  const [preAuthPrefs, setPreAuthPrefs] = useState(() => ({
+    companion: 'amor',
+    skyMode: 'sunset',
+    lang: 'es',
+  }));
+
+  const store = useAgendaStore(session?.id || 'guest', session?.name || 'Snoopy Lover');
   const { state } = store;
 
   const todayKey = useMemo(() => formatDateKey(new Date()), []);
@@ -38,9 +47,13 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const t = TRANSLATIONS[state.lang] || TRANSLATIONS.es;
-  const companion = COMPANIONS[state.companion] || COMPANIONS.amor;
-  const resolvedSky = resolveSkyMode(state.skyMode);
+  const activeLang = session ? state.lang : preAuthPrefs.lang;
+  const activeCompanionId = session ? state.companion : preAuthPrefs.companion;
+  const activeSkyMode = session ? state.skyMode : preAuthPrefs.skyMode;
+
+  const t = TRANSLATIONS[activeLang] || TRANSLATIONS.es;
+  const companion = COMPANIONS[activeCompanionId] || COMPANIONS.amor;
+  const resolvedSky = resolveSkyMode(activeSkyMode);
   const sky = companion.skies[resolvedSky] || companion.skies.day;
 
   const dayRecord = getDayRecord(state.days, dateKey);
@@ -64,10 +77,53 @@ export default function App() {
     '--ground': sky.ground,
   };
 
+  const handleAuthenticated = (newSession) => {
+    setSession(newSession);
+    setActiveTab('today');
+  };
+
+  const handleLogout = () => {
+    setPreAuthPrefs({
+      companion: state.companion || 'amor',
+      skyMode: state.skyMode || 'sunset',
+      lang: state.lang || 'es',
+    });
+    clearSession();
+    setSession(null);
+    setMobileMenuOpen(false);
+    setSettingsOpen(false);
+  };
+
   const handleOpenDayInToday = (targetDateKey) => {
     setDateKey(targetDateKey);
     setActiveTab('today');
   };
+
+  if (!session) {
+    return (
+      <div
+        className={`agenda-shell ${sky.isDark ? 'is-night' : ''}`}
+        style={{ ...cssVars, padding: 0, gap: 0 }}
+      >
+        <div className="agenda-bg-pattern" aria-hidden="true" />
+        <AuthScreen
+          companion={companion}
+          companionId={activeCompanionId}
+          sky={sky}
+          skyMode={activeSkyMode}
+          lang={activeLang}
+          t={t}
+          year={new Date().getFullYear()}
+          onSelectCompanion={(c) => setPreAuthPrefs((p) => ({ ...p, companion: c }))}
+          onSelectSkyMode={(s) => setPreAuthPrefs((p) => ({ ...p, skyMode: s }))}
+          onToggleLang={() =>
+            setPreAuthPrefs((p) => ({ ...p, lang: p.lang === 'es' ? 'en' : 'es' }))
+          }
+          onAuthenticated={handleAuthenticated}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -120,6 +176,8 @@ export default function App() {
         savePulse={store.savePulse}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        session={session}
+        onLogout={handleLogout}
       />
 
       {/* Active Page Canvas */}
@@ -240,10 +298,12 @@ export default function App() {
       {settingsOpen && (
         <SettingsModal
           state={state}
+          session={session}
           t={t}
           onUpdateSettings={store.updateSettings}
           onExportBackup={store.exportBackup}
           onImportBackup={store.importBackup}
+          onLogout={handleLogout}
           onClose={() => setSettingsOpen(false)}
         />
       )}

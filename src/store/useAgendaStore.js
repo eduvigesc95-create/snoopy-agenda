@@ -134,32 +134,55 @@ export function computeLevel(points) {
   return Math.max(1, Math.floor(points / 100) + 1);
 }
 
-export function useAgendaStore() {
-  const [state, setState] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return { ...createInitialState(), ...parsed };
-      }
-    } catch {
-      // ignore corrupted storage
-    }
-    return createInitialState();
-  });
+export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lover') {
+  const storageKey = accountId ? `${STORAGE_KEY}_${accountId}` : STORAGE_KEY;
 
+  const loadForKey = useCallback(
+    (key, fallbackName) => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...createInitialState(), ...parsed };
+        }
+        // Migrate legacy data if first time signing into an account
+        const legacy = localStorage.getItem(STORAGE_KEY);
+        if (legacy && key !== STORAGE_KEY) {
+          const parsedLegacy = JSON.parse(legacy);
+          return {
+            ...createInitialState(),
+            ...parsedLegacy,
+            userName: fallbackName || parsedLegacy.userName || 'Snoopy Lover',
+          };
+        }
+      } catch {
+        // ignore corrupted storage
+      }
+      return {
+        ...createInitialState(),
+        userName: fallbackName || 'Snoopy Lover',
+      };
+    },
+    []
+  );
+
+  const [state, setState] = useState(() => loadForKey(storageKey, defaultUserName));
   const [savePulse, setSavePulse] = useState(false);
 
   useEffect(() => {
+    setState(loadForKey(storageKey, defaultUserName));
+  }, [storageKey, defaultUserName, loadForKey]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
       setSavePulse(true);
       const t = setTimeout(() => setSavePulse(false), 900);
       return () => clearTimeout(t);
     } catch {
       // ignore quota error
     }
-  }, [state]);
+  }, [state, storageKey]);
 
   const updateSettings = useCallback((patch) => {
     setState((prev) => ({ ...prev, ...patch }));

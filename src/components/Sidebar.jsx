@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Image as ImageIcon,
   SlidersHorizontal,
+  LogOut,
 } from 'lucide-react';
 import DotMatrixYear from './DotMatrixYear';
 
@@ -38,6 +39,8 @@ export default function Sidebar({
   savePulse,
   mobileOpen,
   onCloseMobile,
+  session,
+  onLogout,
 }) {
   return (
     <>
@@ -79,6 +82,24 @@ export default function Sidebar({
             </button>
           ))}
         </nav>
+
+        {session && (
+          <div className="sidebar-account-row">
+            <span className="sidebar-account-email" title={session.email}>
+              {session.email}
+            </span>
+            <button
+              type="button"
+              id="btn-sidebar-logout"
+              className="icon-mini-btn"
+              onClick={onLogout}
+              title={t.logout}
+              aria-label={t.logout}
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
+        )}
 
         <div className="sidebar-footer">
           <div className="saved-indicator">

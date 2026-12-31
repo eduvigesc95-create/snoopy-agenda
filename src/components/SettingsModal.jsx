@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import { Download, Upload, LogOut } from 'lucide-react';
 import { SPRITES } from '../assets/sprites';
 
 export default function SettingsModal({
   state,
+  session,
   t,
   onUpdateSettings,
   onExportBackup,
   onImportBackup,
+  onLogout,
   onClose,
 }) {
   const [name, setName] = useState(state.userName);
@@ -50,7 +52,14 @@ export default function SettingsModal({
       <div className="modal-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <img src={SPRITES.heart} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />
-          <h2>{t.settingsTitle}</h2>
+          <div>
+            <h2>{t.settingsTitle}</h2>
+            {session && (
+              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                {t.accountLabel}: {session.email}
+              </span>
+            )}
+          </div>
         </div>
 
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -108,7 +117,21 @@ export default function SettingsModal({
           </div>
           {importMsg && <span style={{ fontSize: '0.82rem', color: 'var(--accent-text)' }}>{importMsg}</span>}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
+            {session ? (
+              <button
+                type="button"
+                className="btn-soft"
+                onClick={() => {
+                  onClose();
+                  onLogout();
+                }}
+              >
+                <LogOut size={15} /> {t.logout}
+              </button>
+            ) : (
+              <span />
+            )}
             <button type="submit" className="btn-primary">
               {t.close}
             </button>
