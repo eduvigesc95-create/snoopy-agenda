@@ -1,5 +1,18 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2, ArrowRight } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash2,
+  ArrowRight,
+  Clock,
+  Bell,
+  BellRing,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CalendarPlus,
+} from 'lucide-react';
 import {
   formatDateKey,
   parseDateKey,
@@ -8,14 +21,47 @@ import {
 } from '../../store/useAgendaStore';
 import { SPRITES, resolveSprite } from '../../assets/sprites';
 
+function sortTodosByTime(todos) {
+  return [...todos].sort((a, b) => {
+    if (a.time && b.time) return a.time.localeCompare(b.time);
+    if (a.time) return -1;
+    if (b.time) return 1;
+    return 0;
+  });
+}
+
 /* ===================== CALENDAR VIEW ===================== */
-export function CalendarView({ state, dateKey, todayKey, t, onOpenDayInToday }) {
+export function CalendarView({
+  state,
+  dateKey,
+  todayKey,
+  t,
+  onOpenDayInToday,
+  onAddTodo,
+  onToggleTodo,
+  onDeleteTodo,
+  notificationPermission,
+  onRequestNotificationPermission,
+  onTestReminder,
+}) {
   const s = t.sections.calendar;
+  const isEs = state.lang === 'es';
   const initialDt = parseDateKey(dateKey);
   const [viewYear, setViewYear] = useState(initialDt.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDt.getMonth());
   const [selectedKey, setSelectedKey] = useState(dateKey);
 
+  // Collapsible / openable day editor menu state
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [kind, setKind] = useState('activity'); // 'activity' | 'task'
+  const [title, setTitle] = useState('');
+  const [notes, setNotes] = useState('');
+  const [time, setTime] = useState('');
+  const [reminder, setReminder] = useState(false);
+  const [reminderBefore, setReminderBefore] = useState(0);
+  const [savedFeedback, setSavedFeedback] = useState('');
+
+  const yearChoices = Array.from({ length: 11 }, (_, idx) => new Date().getFullYear() - 2 + idx);
   const firstDay = new Date(viewYear, viewMonth, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
@@ -43,31 +89,129 @@ export function CalendarView({ state, dateKey, todayKey, t, onOpenDayInToday }) 
     }
   };
 
+  const jumpToToday = () => {
+    const dt = parseDateKey(todayKey);
+    setViewYear(dt.getFullYear());
+    setViewMonth(dt.getMonth());
+    setSelectedKey(todayKey);
+    setMenuOpen(true);
+  };
+
+  const handleSelectDay = (cellKey) => {
+    setSelectedKey(cellKey);
+    setMenuOpen(true);
+    setSavedFeedback('');
+  };
+
+  const handleToggleReminder = async (checked) => {
+    setReminder(checked);
+    if (checked && !time) {
+      // Suggest a convenient default time (next full hour)
+      const nextHour = (new Date().getHours() + 1) % 24;
+      setTime(`${String(nextHour).padStart(2, '0')}:00`);
+    }
+    if (checked && notificationPermission === 'default') {
+      await onRequestNotificationPermission();
+    }
+  };
+
+  const handleAddActivity = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    onAddTodo(selectedKey, {
+      text: title.trim(),
+      notes: notes.trim(),
+      time,
+      kind,
+      tag: kind === 'activity' ? (isEs ? 'Actividad' : 'Activity') : isEs ? 'Pendiente' : 'Task',
+      reminder,
+      reminderMinutesBefore: reminder ? Number(reminderBefore) : 0,
+    });
+    setTitle('');
+    setNotes('');
+    setTime('');
+    setReminder(false);
+    setReminderBefore(0);
+    setSavedFeedback(isEs ? '¡Agregado al día y a tu checklist!' : 'Added to this day & checklist!');
+    setTimeout(() => setSavedFeedback(''), 2600);
+  };
+
   const selRec = getDayRecord(state.days, selectedKey);
   const selProg = computeDayProgress(selRec);
+  const selDateObj = parseDateKey(selectedKey);
+  const selFormatted = `${t.days[selDateObj.getDay()]}, ${selDateObj.getDate()} ${t.months[selDateObj.getMonth()]} ${selDateObj.getFullYear()}`;
+  const sortedTodos = sortTodosByTime(selRec.todos);
 
   return (
     <div className="section-page">
       <div className="page-header">
         <div>
-          <h1>{s.title}</h1>
+          <h1>
+            {s.title} · {t.months[viewMonth]} / {viewYear}
+          </h1>
           <p>{s.sub}</p>
         </div>
         <img src={SPRITES.reading} alt="Snoopy calendario" className="page-header-sprite" />
       </div>
 
-      <div className="grid-2" style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)' }}>
+      <div className="calendar-split">
+        {/* Left: Month / Year Selector & Day Grid */}
         <section className="glass-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <button type="button" className="hero-date-btn" onClick={prevMonth} aria-label="Mes anterior">
+          <div className="cal-toolbar">
+            <button
+              type="button"
+              id="cal-prev-month"
+              className="hero-date-btn"
+              onClick={prevMonth}
+              aria-label="Mes anterior"
+            >
               <ChevronLeft size={18} />
             </button>
-            <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem' }}>
-              {t.months[viewMonth]} {viewYear}
-            </strong>
-            <button type="button" className="hero-date-btn" onClick={nextMonth} aria-label="Mes siguiente">
-              <ChevronRight size={18} />
-            </button>
+
+            <div className="cal-month-year-selectors">
+              <select
+                id="cal-select-month"
+                className="cal-select"
+                value={viewMonth}
+                onChange={(e) => setViewMonth(Number(e.target.value))}
+                aria-label={isEs ? 'Mes' : 'Month'}
+              >
+                {t.months.map((mName, idx) => (
+                  <option key={mName} value={idx}>
+                    {mName}
+                  </option>
+                ))}
+              </select>
+              <span className="cal-slash">/</span>
+              <select
+                id="cal-select-year"
+                className="cal-select"
+                value={viewYear}
+                onChange={(e) => setViewYear(Number(e.target.value))}
+                aria-label={isEs ? 'Año' : 'Year'}
+              >
+                {yearChoices.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button type="button" className="btn-soft cal-today-btn" onClick={jumpToToday}>
+                {t.nav.today}
+              </button>
+              <button
+                type="button"
+                id="cal-next-month"
+                className="hero-date-btn"
+                onClick={nextMonth}
+                aria-label="Mes siguiente"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
 
           <div className="cal-grid">
@@ -79,19 +223,38 @@ export function CalendarView({ state, dateKey, todayKey, t, onOpenDayInToday }) 
             {cells.map((cellKey, idx) => {
               if (!cellKey) return <div key={`e-${idx}`} className="cal-cell is-empty" />;
               const rec = state.days[cellKey];
-              const count = (rec?.todos?.length || 0) + (rec?.priority?.text ? 1 : 0);
+              const todos = rec?.todos || [];
+              const count = todos.length + (rec?.priority?.text ? 1 : 0);
+              const hasReminder = todos.some((item) => item.reminder && !item.done);
+              const prog = rec ? computeDayProgress(rec) : { pct: 0, total: 0 };
+
               return (
                 <button
                   key={cellKey}
                   type="button"
+                  id={`cal-day-${cellKey}`}
                   className={`cal-cell ${cellKey === todayKey ? 'is-today' : ''} ${cellKey === selectedKey ? 'is-selected' : ''}`}
-                  onClick={() => setSelectedKey(cellKey)}
+                  onClick={() => handleSelectDay(cellKey)}
                 >
-                  <strong style={{ fontSize: '0.86rem' }}>{Number(cellKey.slice(8))}</strong>
-                  <div className="cal-dots">
-                    {Array.from({ length: Math.min(4, count) }).map((_, i) => (
-                      <span key={i} className="cal-dot" />
-                    ))}
+                  <div className="cal-cell-top">
+                    <strong style={{ fontSize: '0.86rem' }}>{Number(cellKey.slice(8))}</strong>
+                    {hasReminder && (
+                      <Bell
+                        size={11}
+                        className="cal-bell-icon"
+                        aria-label="Tiene recordatorio"
+                      />
+                    )}
+                  </div>
+                  <div className="cal-cell-bottom">
+                    <div className="cal-dots">
+                      {Array.from({ length: Math.min(4, count) }).map((_, i) => (
+                        <span key={i} className="cal-dot" />
+                      ))}
+                    </div>
+                    {prog.total > 0 && prog.pct === 100 && (
+                      <span className="cal-done-mini" title="100%">✓</span>
+                    )}
                   </div>
                 </button>
               );
@@ -99,36 +262,248 @@ export function CalendarView({ state, dateKey, todayKey, t, onOpenDayInToday }) 
           </div>
         </section>
 
-        <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.08rem' }}>{selectedKey}</strong>
+        {/* Right: Selected Day Panel + Expandable Activity/Task & Reminder Menu */}
+        <section className="glass-card cal-day-panel">
+          <div className="cal-day-header">
+            <div>
+              <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.08rem', display: 'block' }}>
+                {selFormatted}
+              </strong>
+              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                {selProg.total > 0
+                  ? t.stepsDone(selProg.done, selProg.total)
+                  : t.nothingPlanned}
+              </span>
+            </div>
             <span className="task-tag">{selProg.pct}%</span>
           </div>
 
-          {selRec.priority?.text && (
-            <div className="priority-active-box">
-              <span className="task-text">⭐ {selRec.priority.text}</span>
-            </div>
-          )}
+          {/* Toggleable Dropdown Menu with Writing Box, Time & Reminder */}
+          <div className="cal-editor-accordion">
+            <button
+              type="button"
+              id="btn-toggle-cal-menu"
+              className="cal-editor-toggle"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <CalendarPlus size={16} />
+                {isEs ? 'Agregar actividad o tarea a este día' : 'Add activity or task for this day'}
+              </span>
+              {menuOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
 
-          {selRec.todos.length === 0 && !selRec.priority?.text ? (
-            <p style={{ color: 'var(--ink-muted)', fontSize: '0.88rem', margin: 0 }}>
-              {t.nothingPlanned}.
-            </p>
-          ) : (
-            <div className="task-list">
-              {selRec.todos.map((item) => (
-                <div key={item.id} className={`task-row ${item.done ? 'done' : ''}`}>
-                  <span className="task-text">{item.text}</span>
+            {menuOpen && (
+              <form
+                id="cal-editor-form"
+                className="cal-editor-body"
+                onSubmit={handleAddActivity}
+              >
+                {/* Kind Switcher */}
+                <div className="cal-kind-tabs">
+                  <button
+                    type="button"
+                    className={`cal-kind-btn ${kind === 'activity' ? 'active' : ''}`}
+                    onClick={() => setKind('activity')}
+                  >
+                    {isEs ? '📌 Actividad' : '📌 Activity'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`cal-kind-btn ${kind === 'task' ? 'active' : ''}`}
+                    onClick={() => setKind('task')}
+                  >
+                    {isEs ? '✅ Tarea pendiente' : '✅ Pending task'}
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
+
+                {/* Title Input */}
+                <input
+                  id="cal-input-title"
+                  type="text"
+                  className="pill-input"
+                  placeholder={
+                    isEs
+                      ? 'Título (ej. Cita médica, estudiar, gimnasio)...'
+                      : 'Title (e.g. Doctor visit, study, gym)...'
+                  }
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                />
+
+                {/* Writing Box (Recuadro para escribir notas/detalles) */}
+                <textarea
+                  id="cal-input-notes"
+                  className="cal-notes-box"
+                  placeholder={
+                    isEs
+                      ? 'Escribe aquí notas, detalles o pasos adicionales (opcional)...'
+                      : 'Write notes, details, or steps here (optional)...'
+                  }
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                />
+
+                {/* Time & Reminder Row */}
+                <div className="cal-time-row">
+                  <label className="cal-time-field" htmlFor="cal-input-time">
+                    <Clock size={15} />
+                    <span>{isEs ? 'Hora' : 'Time'}</span>
+                    <input
+                      id="cal-input-time"
+                      type="time"
+                      className="cal-time-input"
+                      value={time}
+                      onChange={(e) => setTime(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="cal-reminder-check" htmlFor="cal-check-reminder">
+                    <input
+                      id="cal-check-reminder"
+                      type="checkbox"
+                      checked={reminder}
+                      onChange={(e) => handleToggleReminder(e.target.checked)}
+                    />
+                    <Bell size={14} />
+                    <span>{isEs ? 'Recordatorio' : 'Reminder'}</span>
+                  </label>
+                </div>
+
+                {/* Reminder Timing & Browser Notification Controls */}
+                {reminder && (
+                  <div className="cal-reminder-options">
+                    <div className="cal-reminder-top">
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                        {isEs ? 'Avisar:' : 'Notify:'}
+                      </span>
+                      <select
+                        id="cal-select-reminder-before"
+                        className="cal-mini-select"
+                        value={reminderBefore}
+                        onChange={(e) => setReminderBefore(Number(e.target.value))}
+                      >
+                        <option value={0}>
+                          {isEs ? 'A la hora exacta' : 'At exact time'}
+                        </option>
+                        <option value={10}>
+                          {isEs ? '10 min antes' : '10 min before'}
+                        </option>
+                        <option value={30}>
+                          {isEs ? '30 min antes' : '30 min before'}
+                        </option>
+                      </select>
+                      <button
+                        type="button"
+                        id="btn-test-notification"
+                        className="btn-soft cal-test-btn"
+                        onClick={onTestReminder}
+                      >
+                        <BellRing size={13} />
+                        {isEs ? 'Probar aviso' : 'Test alert'}
+                      </button>
+                    </div>
+                    {notificationPermission === 'default' && (
+                      <button
+                        type="button"
+                        className="cal-perm-link"
+                        onClick={onRequestNotificationPermission}
+                      >
+                        {isEs
+                          ? 'Permitir notificaciones del navegador'
+                          : 'Enable browser notifications'}
+                      </button>
+                    )}
+                    {notificationPermission === 'denied' && (
+                      <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
+                        {isEs
+                          ? 'Notificaciones del sistema bloqueadas — se mostrará aviso dentro de la app.'
+                          : 'Browser notifications blocked — in-app Snoopy alerts will still show.'}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <button type="submit" id="btn-cal-save" className="btn-primary" style={{ width: '100%' }}>
+                  <Plus size={16} />
+                  {isEs ? 'Guardar en este día' : 'Save to this day'}
+                </button>
+
+                {savedFeedback && (
+                  <span className="cal-saved-msg">{savedFeedback}</span>
+                )}
+              </form>
+            )}
+          </div>
+
+          {/* Day's Activities & Pending Tasks Checklist */}
+          <div className="cal-day-items">
+            {selRec.priority?.text && (
+              <div className="priority-active-box">
+                <span className="task-text">⭐ {selRec.priority.text}</span>
+              </div>
+            )}
+
+            {sortedTodos.length === 0 && !selRec.priority?.text ? (
+              <p style={{ color: 'var(--ink-muted)', fontSize: '0.86rem', margin: '4px 0' }}>
+                {isEs
+                  ? 'No hay actividades ni tareas para este día todavía.'
+                  : 'No activities or tasks scheduled for this day yet.'}
+              </p>
+            ) : (
+              <div className="task-list">
+                {sortedTodos.map((item) => (
+                  <div key={item.id} className={`task-row cal-task-item ${item.done ? 'done' : ''}`}>
+                    <button
+                      type="button"
+                      className={`check-circle ${item.done ? 'checked' : ''}`}
+                      onClick={() => onToggleTodo(selectedKey, item.id)}
+                      aria-label={item.text}
+                    >
+                      {item.done && <Check size={14} strokeWidth={3} />}
+                    </button>
+                    <div className="cal-task-content">
+                      <div className="cal-task-top">
+                        <span className="task-text">{item.text}</span>
+                      </div>
+                      {(item.time || item.reminder || item.tag) && (
+                        <div className="task-meta-pills">
+                          {item.time && (
+                            <span className="meta-pill meta-time">
+                              <Clock size={11} /> {item.time}
+                            </span>
+                          )}
+                          {item.reminder && (
+                            <span className="meta-pill meta-bell">
+                              <Bell size={11} /> {isEs ? 'Recordatorio' : 'Reminder'}
+                            </span>
+                          )}
+                          {item.tag && <span className="task-tag">{item.tag}</span>}
+                        </div>
+                      )}
+                      {item.notes && <p className="task-notes-preview">{item.notes}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      className="delete-btn"
+                      onClick={() => onDeleteTodo(selectedKey, item.id)}
+                      aria-label="Eliminar"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
-            className="btn-primary"
-            style={{ marginTop: 'auto' }}
+            className="btn-soft"
+            style={{ width: '100%', marginTop: 'auto' }}
             onClick={() => onOpenDayInToday(selectedKey)}
           >
             {s.goToDay} <ArrowRight size={15} />

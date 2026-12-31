@@ -234,15 +234,38 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
   );
 
   const addTodo = useCallback(
-    (dateKey, text, tag = '') => {
-      const trimmed = text.trim();
+    (dateKey, textOrPayload, legacyTag = '') => {
+      const isObj = typeof textOrPayload === 'object' && textOrPayload !== null;
+      const rawText = isObj ? textOrPayload.text : textOrPayload;
+      const trimmed = String(rawText || '').trim();
       if (!trimmed) return;
+
+      const newTodo = {
+        id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text: trimmed,
+        done: false,
+        tag: isObj ? textOrPayload.tag || '' : legacyTag,
+        notes: isObj ? String(textOrPayload.notes || '').trim() : '',
+        time: isObj ? textOrPayload.time || '' : '',
+        kind: isObj ? textOrPayload.kind || 'task' : 'task',
+        reminder: isObj ? Boolean(textOrPayload.reminder) : false,
+        reminderMinutesBefore: isObj ? Number(textOrPayload.reminderMinutesBefore || 0) : 0,
+        reminderFired: false,
+      };
+
       updateDay(dateKey, (day) => ({
         ...day,
-        todos: [
-          ...day.todos,
-          { id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: trimmed, done: false, tag },
-        ],
+        todos: [...day.todos, newTodo],
+      }));
+    },
+    [updateDay]
+  );
+
+  const updateTodo = useCallback(
+    (dateKey, todoId, patch) => {
+      updateDay(dateKey, (day) => ({
+        ...day,
+        todos: day.todos.map((t) => (t.id === todoId ? { ...t, ...patch } : t)),
       }));
     },
     [updateDay]
@@ -438,6 +461,7 @@ export function useAgendaStore(accountId = 'guest', defaultUserName = 'Snoopy Lo
     setPriority,
     togglePriority,
     addTodo,
+    updateTodo,
     toggleTodo,
     deleteTodo,
     toggleHabit,

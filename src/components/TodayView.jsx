@@ -11,6 +11,11 @@ import {
   Check,
   Trash2,
   Star,
+  Clock,
+  Bell,
+  BellRing,
+  CalendarDays,
+  ListChecks,
 } from 'lucide-react';
 import MountainScene from './MountainScene';
 import { COMPANIONS } from '../data/themes';
@@ -44,24 +49,33 @@ export default function TodayView({
   onSetPriority,
   onTogglePriority,
   onAddTodo,
+  onUpdateTodo,
   onToggleTodo,
   onDeleteTodo,
   onGoToReset,
+  onGoToCalendar,
   onOpenSettings,
+  notificationPermission,
+  onRequestNotificationPermission,
+  onTestReminder,
 }) {
+  const isEs = state.lang === 'es';
   const [editingWord, setEditingWord] = useState(false);
   const [wordDraft, setWordDraft] = useState(state.wordOfYear);
   const [priorityDraft, setPriorityDraft] = useState('');
   const [editingPriority, setEditingPriority] = useState(false);
+
+  // Quick add with optional time & reminder
   const [todoDraft, setTodoDraft] = useState('');
   const [whenTarget, setWhenTarget] = useState('today');
+  const [quickTime, setQuickTime] = useState('');
+  const [quickReminder, setQuickReminder] = useState(false);
+
+  // Checklist filter: 'all' | 'pending' | 'reminders' | 'done'
+  const [checklistFilter, setChecklistFilter] = useState('all');
 
   const dateObj = parseDateKey(dateKey);
-  const formattedDate =
-    state.lang === 'es'
-      ? `${t.days[dateObj.getDay()]}, ${dateObj.getDate()} ${t.months[dateObj.getMonth()]} ${dateObj.getFullYear()}`
-      : `${t.days[dateObj.getDay()]}, ${dateObj.getDate()} ${t.months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
-
+  const formattedDate = `${t.days[dateObj.getDay()]}, ${dateObj.getDate()} ${t.months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
   const currentMonthName = t.months[dateObj.getMonth()];
   const nextMonthName = t.months[(dateObj.getMonth() + 1) % 12];
 
@@ -86,6 +100,17 @@ export default function TodayView({
     setEditingPriority(false);
   };
 
+  const handleToggleQuickReminder = async (checked) => {
+    setQuickReminder(checked);
+    if (checked && !quickTime) {
+      const nextHour = (new Date().getHours() + 1) % 24;
+      setQuickTime(`${String(nextHour).padStart(2, '0')}:00`);
+    }
+    if (checked && notificationPermission === 'default') {
+      await onRequestNotificationPermission();
+    }
+  };
+
   const handleSubmitTodo = (e) => {
     e.preventDefault();
     if (!todoDraft.trim()) return;
@@ -97,11 +122,36 @@ export default function TodayView({
     } else if (whenTarget === 'week') {
       tag = t.whenOptions.week;
     }
-    onAddTodo(targetDate, todoDraft, tag);
+    onAddTodo(targetDate, {
+      text: todoDraft,
+      tag,
+      time: quickTime,
+      reminder: quickReminder,
+      kind: quickTime ? 'activity' : 'task',
+    });
     setTodoDraft('');
+    setQuickTime('');
+    setQuickReminder(false);
   };
 
   const greetingText = t.greetings[resolvedSky] || t.greetings.day;
+
+  // Sort checklist items: timed items chronologically first, then untimed
+  const sortedTodos = [...dayRecord.todos].sort((a, b) => {
+    if (a.time && b.time) return a.time.localeCompare(b.time);
+    if (a.time) return -1;
+    if (b.time) return 1;
+    return 0;
+  });
+
+  const activeReminders = sortedTodos.filter((item) => item.reminder && !item.done);
+
+  const filteredTodos = sortedTodos.filter((item) => {
+    if (checklistFilter === 'pending') return !item.done;
+    if (checklistFilter === 'done') return item.done;
+    if (checklistFilter === 'reminders') return Boolean(item.reminder);
+    return true;
+  });
 
   return (
     <div className="today-wrapper">
@@ -262,7 +312,7 @@ export default function TodayView({
               ))}
             </div>
 
-            {/* Companion / Theme Selector (Amor / Clásico / Música) */}
+            {/* Companion / Theme Selector */}
             <div className="companion-selector" role="group" aria-label="Estilo Snoopy">
               {Object.values(COMPANIONS).map((comp) => (
                 <button
@@ -291,6 +341,38 @@ export default function TodayView({
           sky={sky}
         />
       </section>
+
+      {/* Active Reminders Strip on Main Screen (when scheduled from Calendar or Quick Add) */}
+      {activeReminders.length > 0 && (
+        <section className="glass-card reminders-strip" aria-label="Recordatorios de hoy">
+          <div className="reminders-strip-head">
+            <span className="reminders-strip-title">
+              <BellRing size={16} />
+              {isEs ? 'Recordatorios programados hoy' : "Today's reminders"}
+            </span>
+            <button
+              type="button"
+              className="btn-soft"
+              style={{ padding: '5px 12px', fontSize: '0.76rem' }}
+              onClick={onTestReminder}
+            >
+              {isEs ? 'Probar notificación' : 'Test notification'}
+            </button>
+          </div>
+          <div className="reminders-chip-list">
+            {activeReminders.map((rem) => (
+              <div key={rem.id} className="reminder-pill-chip">
+                {rem.time && (
+                  <span className="reminder-chip-time">
+                    <Clock size={12} /> {rem.time}
+                  </span>
+                )}
+                <strong>{rem.text}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Monthly Reset Banner Card */}
       <section className="glass-card reset-banner">
@@ -368,54 +450,141 @@ export default function TodayView({
           )}
         </section>
 
-        {/* Quick Add */}
+        {/* Quick Add with Optional Time & Reminder */}
         <section className="glass-card">
           <h2 className="card-title">{t.quickAdd}</h2>
-          <form className="inline-form" onSubmit={handleSubmitTodo}>
-            <input
-              id="input-quick-todo"
-              type="text"
-              className="pill-input"
-              placeholder={t.todoPlaceholder}
-              value={todoDraft}
-              onChange={(e) => setTodoDraft(e.target.value)}
-            />
-            <select
-              id="select-todo-when"
-              className="pill-select"
-              value={whenTarget}
-              onChange={(e) => setWhenTarget(e.target.value)}
-              aria-label="Cuándo"
-            >
-              <option value="today">{t.whenOptions.today}</option>
-              <option value="tomorrow">{t.whenOptions.tomorrow}</option>
-              <option value="week">{t.whenOptions.week}</option>
-            </select>
-            <button type="submit" id="btn-add-todo" className="btn-primary">
-              {t.add}
-            </button>
+          <form onSubmit={handleSubmitTodo} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="inline-form">
+              <input
+                id="input-quick-todo"
+                type="text"
+                className="pill-input"
+                placeholder={t.todoPlaceholder}
+                value={todoDraft}
+                onChange={(e) => setTodoDraft(e.target.value)}
+              />
+              <select
+                id="select-todo-when"
+                className="pill-select"
+                value={whenTarget}
+                onChange={(e) => setWhenTarget(e.target.value)}
+                aria-label="Cuándo"
+              >
+                <option value="today">{t.whenOptions.today}</option>
+                <option value="tomorrow">{t.whenOptions.tomorrow}</option>
+                <option value="week">{t.whenOptions.week}</option>
+              </select>
+              <button type="submit" id="btn-add-todo" className="btn-primary">
+                {t.add}
+              </button>
+            </div>
+            <div className="quick-extras-row">
+              <label className="quick-time-chip">
+                <Clock size={13} />
+                <input
+                  id="input-quick-time"
+                  type="time"
+                  className="cal-time-input"
+                  value={quickTime}
+                  onChange={(e) => setQuickTime(e.target.value)}
+                  aria-label={isEs ? 'Hora opcional' : 'Optional time'}
+                />
+              </label>
+              <label className="quick-reminder-chip">
+                <input
+                  id="check-quick-reminder"
+                  type="checkbox"
+                  checked={quickReminder}
+                  onChange={(e) => handleToggleQuickReminder(e.target.checked)}
+                />
+                <Bell size={13} />
+                <span>{isEs ? 'Recordatorio' : 'Reminder'}</span>
+              </label>
+            </div>
           </form>
         </section>
       </div>
 
-      {/* Today's Task List */}
-      <section className="glass-card">
-        <h2 className="card-title">
-          <span>{t.tasksTitle}</span>
-          <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
-            {progress.total > 0 ? t.stepsDone(progress.done, progress.total) : '0'}
-          </span>
-        </h2>
+      {/* Main Screen Interactive Checklist (drives Snoopy climbing the mountain!) */}
+      <section className="glass-card checklist-card" aria-label="Checklist del día">
+        <div className="checklist-header-top">
+          <div>
+            <h2 className="card-title" style={{ marginBottom: 4 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <ListChecks size={19} color="var(--accent)" />
+                {isEs ? 'Checklist del día' : "Today's Checklist"}
+              </span>
+            </h2>
+            <p className="checklist-sub">
+              {isEs
+                ? 'Marca tus tareas y actividades realizadas para que Snoopy suba la montaña.'
+                : 'Check off completed tasks and activities to help Snoopy climb the mountain.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            id="btn-open-calendar-from-today"
+            className="btn-soft"
+            onClick={onGoToCalendar}
+          >
+            <CalendarDays size={15} />
+            {isEs ? 'Agendar en Calendario' : 'Schedule in Calendar'}
+          </button>
+        </div>
+
+        {/* Live Mountain Climb Progress Bar */}
+        <div className="checklist-progress-box">
+          <div className="checklist-progress-labels">
+            <span>
+              {progress.total > 0
+                ? t.stepsDone(progress.done, progress.total)
+                : isEs
+                  ? '0 tareas en la checklist'
+                  : '0 tasks in checklist'}
+            </span>
+            <strong style={{ color: 'var(--accent-text)' }}>
+              {progress.pct}% 🏔️
+            </strong>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${progress.pct}%` }} />
+          </div>
+        </div>
+
+        {/* Filter Pills */}
+        {dayRecord.todos.length > 0 && (
+          <div className="checklist-filters" role="group">
+            {[
+              { id: 'all', label: isEs ? 'Todas' : 'All' },
+              { id: 'pending', label: isEs ? 'Pendientes' : 'Pending' },
+              { id: 'reminders', label: isEs ? '🔔 Recordatorios' : '🔔 Reminders' },
+              { id: 'done', label: isEs ? 'Realizadas' : 'Completed' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`checklist-filter-btn ${checklistFilter === f.id ? 'active' : ''}`}
+                onClick={() => setChecklistFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {dayRecord.todos.length === 0 ? (
           <div className="empty-state">
             <img src={SPRITES.balloon} alt="Snoopy globo" />
             <span>{t.noTasksYet}</span>
           </div>
+        ) : filteredTodos.length === 0 ? (
+          <p style={{ color: 'var(--ink-muted)', fontSize: '0.88rem', margin: '8px 0 0' }}>
+            {isEs ? 'No hay elementos en este filtro.' : 'No items in this filter.'}
+          </p>
         ) : (
           <div className="task-list">
-            {dayRecord.todos.map((todo) => (
-              <div key={todo.id} className={`task-row ${todo.done ? 'done' : ''}`}>
+            {filteredTodos.map((todo) => (
+              <div key={todo.id} className={`task-row checklist-row ${todo.done ? 'done' : ''}`}>
                 <button
                   type="button"
                   className={`check-circle ${todo.done ? 'checked' : ''}`}
@@ -424,8 +593,50 @@ export default function TodayView({
                 >
                   {todo.done && <Check size={14} strokeWidth={3} />}
                 </button>
-                <span className="task-text">{todo.text}</span>
-                {todo.tag && <span className="task-tag">{todo.tag}</span>}
+                <div className="cal-task-content">
+                  <span className="task-text">{todo.text}</span>
+                  {(todo.time || todo.reminder || todo.tag) && (
+                    <div className="task-meta-pills">
+                      {todo.time && (
+                        <span className="meta-pill meta-time">
+                          <Clock size={11} /> {todo.time}
+                        </span>
+                      )}
+                      {todo.reminder && (
+                        <span className="meta-pill meta-bell">
+                          <Bell size={11} /> {isEs ? 'Recordatorio' : 'Reminder'}
+                        </span>
+                      )}
+                      {todo.tag && <span className="task-tag">{todo.tag}</span>}
+                    </div>
+                  )}
+                  {todo.notes && <p className="task-notes-preview">{todo.notes}</p>}
+                </div>
+
+                {todo.time && !todo.done && (
+                  <button
+                    type="button"
+                    className={`icon-mini-btn ${todo.reminder ? 'bell-active' : ''}`}
+                    onClick={() =>
+                      onUpdateTodo(dateKey, todo.id, {
+                        reminder: !todo.reminder,
+                        reminderFired: false,
+                      })
+                    }
+                    title={
+                      todo.reminder
+                        ? isEs
+                          ? 'Desactivar recordatorio'
+                          : 'Disable reminder'
+                        : isEs
+                          ? 'Activar recordatorio'
+                          : 'Enable reminder'
+                    }
+                  >
+                    <Bell size={15} />
+                  </button>
+                )}
+
                 <button
                   type="button"
                   className="delete-btn"

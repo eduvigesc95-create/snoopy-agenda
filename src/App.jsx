@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { Menu } from 'lucide-react';
 import { COMPANIONS, resolveSkyMode } from './data/themes';
 import { TRANSLATIONS } from './data/i18n';
@@ -10,10 +10,12 @@ import {
   computeLevel,
 } from './store/useAgendaStore';
 import { getActiveSession, clearSession } from './store/authStore';
+import { useReminders } from './hooks/useReminders';
 import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
 import TodayView from './components/TodayView';
 import SettingsModal from './components/SettingsModal';
+import ReminderToast from './components/ReminderToast';
 import {
   JourneyView,
   GoalsView,
@@ -55,6 +57,20 @@ export default function App() {
   const companion = COMPANIONS[activeCompanionId] || COMPANIONS.amor;
   const resolvedSky = resolveSkyMode(activeSkyMode);
   const sky = companion.skies[resolvedSky] || companion.skies.day;
+
+  const handleMarkReminderFired = useCallback(
+    (dKey, todoId) => {
+      store.updateTodo(dKey, todoId, { reminderFired: true });
+    },
+    [store]
+  );
+
+  const reminders = useReminders({
+    days: state.days,
+    enabled: Boolean(session),
+    lang: activeLang,
+    onMarkFired: handleMarkReminderFired,
+  });
 
   const dayRecord = getDayRecord(state.days, dateKey);
   const streak = computeStreak(state.days, todayKey);
@@ -198,10 +214,15 @@ export default function App() {
             onSetPriority={store.setPriority}
             onTogglePriority={store.togglePriority}
             onAddTodo={store.addTodo}
+            onUpdateTodo={store.updateTodo}
             onToggleTodo={store.toggleTodo}
             onDeleteTodo={store.deleteTodo}
             onGoToReset={() => setActiveTab('reset')}
+            onGoToCalendar={() => setActiveTab('calendar')}
             onOpenSettings={() => setSettingsOpen(true)}
+            notificationPermission={reminders.permission}
+            onRequestNotificationPermission={reminders.requestPermission}
+            onTestReminder={reminders.triggerTestReminder}
           />
         )}
 
@@ -274,6 +295,12 @@ export default function App() {
             todayKey={todayKey}
             t={t}
             onOpenDayInToday={handleOpenDayInToday}
+            onAddTodo={store.addTodo}
+            onToggleTodo={store.toggleTodo}
+            onDeleteTodo={store.deleteTodo}
+            notificationPermission={reminders.permission}
+            onRequestNotificationPermission={reminders.requestPermission}
+            onTestReminder={reminders.triggerTestReminder}
           />
         )}
 
@@ -294,6 +321,13 @@ export default function App() {
           />
         )}
       </main>
+
+      <ReminderToast
+        toasts={reminders.activeToasts}
+        lang={activeLang}
+        onDismiss={reminders.dismissToast}
+        onCompleteTask={store.toggleTodo}
+      />
 
       {settingsOpen && (
         <SettingsModal
