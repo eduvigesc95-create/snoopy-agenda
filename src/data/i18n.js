@@ -80,6 +80,10 @@ export const TRANSLATIONS = {
       togglePassword: 'Mostrar u ocultar contraseña',
       passwordsMatch: 'Las contraseñas coinciden',
       strengthLabels: ['Débil', 'Aceptable', 'Buena', 'Muy segura'],
+      confirmEmailNotice:
+        '¡Cuenta creada! Revisa tu correo electrónico y abre el enlace de confirmación para iniciar sesión.',
+      resendConfirmation: 'Reenviar correo de confirmación',
+      resendSuccess: 'Te enviamos un nuevo correo de confirmación. Revisa tu bandeja o spam.',
       errors: {
         NAME_REQUIRED: 'Por favor escribe tu nombre o apodo.',
         INVALID_EMAIL: 'Ingresa un correo electrónico válido.',
@@ -87,6 +91,8 @@ export const TRANSLATIONS = {
         PASSWORD_TOO_SHORT: 'La contraseña debe tener al menos 6 caracteres.',
         PASSWORD_MISMATCH: 'Las contraseñas no coinciden.',
         EMAIL_EXISTS: 'Ya existe una cuenta registrada con este correo. Inicia sesión.',
+        EMAIL_NOT_CONFIRMED:
+          'Tu correo aún no está confirmado. Revisa tu bandeja de entrada y abre el enlace de verificación.',
         INVALID_CREDENTIALS: 'Correo o contraseña incorrectos. Verifica tus datos.',
         TOO_MANY_REQUESTS: 'Demasiados intentos seguidos. Espera un momento e intenta de nuevo.',
         SERVER_ERROR: 'No se pudo conectar con la nube. Intenta de nuevo en unos segundos.',
@@ -249,6 +255,10 @@ export const TRANSLATIONS = {
       togglePassword: 'Show or hide password',
       passwordsMatch: 'Passwords match',
       strengthLabels: ['Weak', 'Fair', 'Good', 'Strong'],
+      confirmEmailNotice:
+        'Account created! Check your inbox and open the confirmation link before signing in.',
+      resendConfirmation: 'Resend confirmation email',
+      resendSuccess: 'Confirmation email resent! Please check your inbox or spam folder.',
       errors: {
         NAME_REQUIRED: 'Please enter your name or nickname.',
         INVALID_EMAIL: 'Please enter a valid email address.',
@@ -256,6 +266,8 @@ export const TRANSLATIONS = {
         PASSWORD_TOO_SHORT: 'Password must be at least 6 characters long.',
         PASSWORD_MISMATCH: 'Passwords do not match.',
         EMAIL_EXISTS: 'An account with this email already exists. Try signing in.',
+        EMAIL_NOT_CONFIRMED:
+          'Your email is not confirmed yet. Please open the verification link in your inbox.',
         INVALID_CREDENTIALS: 'Incorrect email or password. Please double-check your credentials.',
         TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
         SERVER_ERROR: 'Could not reach the cloud server. Please try again shortly.',

@@ -20,6 +20,7 @@ import DotMatrixYear from './DotMatrixYear';
 import {
   registerAccount,
   loginAccount,
+  resendConfirmationEmail,
   hasAnyAccount,
   fetchAuthCloudStatus,
 } from '../store/authStore';
@@ -64,6 +65,9 @@ export default function AuthScreen({
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [infoNotice, setInfoNotice] = useState('');
+  const [canResendEmail, setCanResendEmail] = useState(false);
+  const [resending, setResending] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [cloudReady, setCloudReady] = useState(false);
@@ -90,18 +94,39 @@ export default function AuthScreen({
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setErrorMsg('');
+    setInfoNotice('');
+    setCanResendEmail(false);
     setPassword('');
     setConfirmPassword('');
   };
 
   const triggerError = (code) => {
     setErrorMsg(a.errors[code] || a.errors.INVALID_CREDENTIALS);
+    setCanResendEmail(code === 'EMAIL_NOT_CONFIRMED');
     setShakeKey((k) => k + 1);
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email || resending) return;
+    setResending(true);
+    setErrorMsg('');
+    try {
+      const res = await resendConfirmationEmail(email);
+      if (res.ok) {
+        setInfoNotice(a.resendSuccess);
+      } else {
+        triggerError(res.errorCode);
+      }
+    } finally {
+      setResending(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    setInfoNotice('');
+    setCanResendEmail(false);
     setSubmitting(true);
     try {
       if (mode === 'register') {
@@ -114,6 +139,12 @@ export default function AuthScreen({
         });
         if (!res.ok) {
           triggerError(res.errorCode);
+        } else if (res.needsEmailConfirmation) {
+          setMode('login');
+          setPassword('');
+          setConfirmPassword('');
+          setInfoNotice(a.confirmEmailNotice);
+          setCanResendEmail(true);
         } else {
           onAuthenticated(res.session);
         }
@@ -435,6 +466,43 @@ export default function AuthScreen({
               <div className="auth-error-banner" role="alert" id="auth-error">
                 <AlertCircle size={16} />
                 <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Email Confirmation Info Banner */}
+            {infoNotice && (
+              <div
+                role="status"
+                id="auth-info"
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 8,
+                  padding: '10px 12px',
+                  borderRadius: 14,
+                  background: 'rgba(43, 156, 103, 0.12)',
+                  border: '1px solid rgba(43, 156, 103, 0.28)',
+                  color: '#1e6e47',
+                  fontSize: '0.84rem',
+                  lineHeight: 1.4,
+                }}
+              >
+                <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{infoNotice}</span>
+              </div>
+            )}
+
+            {canResendEmail && email && (
+              <div style={{ textAlign: 'center', marginTop: -4 }}>
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  onClick={handleResendConfirmation}
+                  disabled={resending}
+                  style={{ fontSize: '0.82rem' }}
+                >
+                  {a.resendConfirmation}
+                </button>
               </div>
             )}
 

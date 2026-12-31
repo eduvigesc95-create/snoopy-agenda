@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { db, isFirebaseConfigured, handleFirestoreError, OperationType } from '../firebase';
+import { supabase, isSupabaseConfigured, logSupabaseError } from '../supabase';
 
 const STORAGE_KEY = 'snoopy_agenda_v1';
+const AGENDA_TABLE = 'user_agendas';
 
 export function formatDateKey(date) {
   const y = date.getFullYear();
@@ -90,8 +90,8 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
   };
 }
 
-// Strip any undefined values and guarantee exact schema compliance with firestore.rules
-function sanitizeForFirestore(state, uid, email, createdAtFallback) {
+// Strip undefined values and enforce consistent agenda schema before persisting to Supabase
+function sanitizeAgendaData(state, createdAtFallback) {
   const cleanJson = JSON.parse(JSON.stringify(state));
   const validLang = cleanJson.lang === 'en' ? 'en' : 'es';
   const validCompanion = ['amor', 'clasico', 'musica'].includes(cleanJson.companion)
@@ -105,8 +105,7 @@ function sanitizeForFirestore(state, uid, email, createdAtFallback) {
   const safeUserName = String(cleanJson.userName || 'Snoopy Lover').trim().slice(0, 60) || 'Snoopy Lover';
   const safeWord = String(cleanJson.wordOfYear || 'depende de ti').slice(0, 60);
 
-  const payload = {
-    uid,
+  return {
     userName: safeUserName,
     lang: validLang,
     year: safeYear,
@@ -124,11 +123,16 @@ function sanitizeForFirestore(state, uid, email, createdAtFallback) {
     resets: cleanJson.resets && typeof cleanJson.resets === 'object' ? cleanJson.resets : {},
     visionItems: Array.isArray(cleanJson.visionItems) ? cleanJson.visionItems.slice(0, 100) : [],
   };
+}
 
-  if (email && typeof email === 'string') {
-    payload.email = email.slice(0, 320);
-  }
-  return payload;
+function buildAgendaRow(state, userId, email, createdAtFallback) {
+  const data = sanitizeAgendaData(state, createdAtFallback);
+  return {
+    user_id: userId,
+    email: email && typeof email === 'string' ? email.trim().toLowerCase().slice(0, 320) : null,
+    data,
+    updated_at_ms: data.updatedAt,
+  };
 }
 
 export function getDayRecord(days, dateKey) {
@@ -180,7 +184,7 @@ export function computeLevel(points) {
 }
 
 export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover', userEmail = '') {
-  const isCloud = Boolean(isFirebaseConfigured && accountId);
+  const isCloud = Boolean(isSupabaseConfigured && accountId);
   const storageKey = accountId ? `${STORAGE_KEY}_${accountId}` : STORAGE_KEY;
 
   const loadLocalForKey = useCallback((key, fallbackName) => {
@@ -202,6 +206,7 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
 
   const hydratedRef = useRef(!isCloud);
   const skipNextWriteRef = useRef(false);
+  const lastWrittenAtRef = useRef(0);
   const createdAtRef = useRef(Date.now());
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -213,93 +218,200 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     });
   }, []);
 
+  const applyCloudRow = useCallback(
+    (row, forceApply = false) => {
+      if (!row || !row.data || typeof row.data !== 'object') return;
+      const cloudData = row.data;
+      if (cloudData.createdAt) {
+        createdAtRef.current = cloudData.createdAt;
+      }
+      const cloudUpdated = Number(row.updated_at_ms || cloudData.updatedAt || 0);
+      const localUpdated = Number(stateRef.current?.updatedAt || 0);
+
+      // Ignore realtime echoes of our own writes
+      if (!forceApply && cloudUpdated > 0 && cloudUpdated === lastWrittenAtRef.current) {
+        return;
+      }
+
+      if (forceApply || !hydratedRef.current || cloudUpdated > localUpdated) {
+        skipNextWriteRef.current = true;
+        const merged = {
+          ...createInitialState(defaultUserName),
+          ...cloudData,
+          updatedAt: cloudUpdated || cloudData.updatedAt || Date.now(),
+        };
+        setState(merged);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+        } catch {
+          // ignore cache error
+        }
+      }
+    },
+    [defaultUserName, storageKey]
+  );
+
   // Reset local cache & hydration flag when switching signed-in user
   useEffect(() => {
     hydratedRef.current = !isCloud;
     skipNextWriteRef.current = true;
+    lastWrittenAtRef.current = 0;
     const localState = loadLocalForKey(storageKey, defaultUserName);
     createdAtRef.current = localState.createdAt || Date.now();
     setState(localState);
     setSyncStatus(isCloud ? 'syncing' : 'local');
   }, [storageKey, defaultUserName, isCloud, loadLocalForKey]);
 
-  // Real-time Firestore listener (instant sync across phone, PC, tablet!)
+  // Initial cloud hydration + Supabase Realtime Postgres Changes subscription
   useEffect(() => {
     if (!isCloud || !accountId) return undefined;
 
-    const userDocRef = doc(db, 'users', accountId);
+    let cancelled = false;
     setSyncStatus('syncing');
 
-    const unsub = onSnapshot(
-      userDocRef,
-      async (snap) => {
-        if (snap.exists()) {
-          const cloudData = snap.data();
-          if (cloudData.createdAt) {
-            createdAtRef.current = cloudData.createdAt;
-          }
-          const localUpdated = stateRef.current?.updatedAt || 0;
-          const cloudUpdated = cloudData.updatedAt || 0;
+    const hydrateFromCloud = async () => {
+      try {
+        const { data: row, error } = await supabase
+          .from(AGENDA_TABLE)
+          .select('data, updated_at_ms')
+          .eq('user_id', accountId)
+          .maybeSingle();
+
+        if (cancelled) return;
+        if (error) {
+          logSupabaseError(error, 'user_agendas.select', { userId: accountId });
+          hydratedRef.current = true;
+          setSyncStatus('sync_error');
+          return;
+        }
+
+        if (row && row.data && typeof row.data === 'object') {
+          const cloudUpdated = Number(row.updated_at_ms || row.data.updatedAt || 0);
+          const localUpdated = Number(stateRef.current?.updatedAt || 0);
 
           if (!hydratedRef.current || cloudUpdated >= localUpdated) {
-            skipNextWriteRef.current = true;
-            const merged = { ...createInitialState(defaultUserName), ...cloudData };
-            setState(merged);
-            try {
-              localStorage.setItem(storageKey, JSON.stringify(merged));
-            } catch {
-              // ignore cache error
+            applyCloudRow(row, true);
+            hydratedRef.current = true;
+            setSyncStatus('cloud_synced');
+          } else {
+            // Local offline edits are newer than cloud: push them up
+            hydratedRef.current = true;
+            const upsertRow = buildAgendaRow(stateRef.current, accountId, userEmail, createdAtRef.current);
+            lastWrittenAtRef.current = upsertRow.updated_at_ms;
+            const { error: pushErr } = await supabase
+              .from(AGENDA_TABLE)
+              .upsert(upsertRow, { onConflict: 'user_id' });
+            if (cancelled) return;
+            if (pushErr) {
+              logSupabaseError(pushErr, 'user_agendas.upsert_reconcile', { userId: accountId });
+              setSyncStatus('sync_error');
+            } else {
+              setSyncStatus('cloud_synced');
             }
           }
-          hydratedRef.current = true;
-          setSyncStatus('cloud_synced');
         } else {
-          // First login / brand-new account: create user document in Firestore immediately
+          // Brand-new account: seed independent agenda row in Supabase immediately
           const now = Date.now();
           createdAtRef.current = now;
-          const initialPayload = sanitizeForFirestore(
-            { ...createInitialState(defaultUserName), updatedAt: now, createdAt: now },
-            accountId,
-            userEmail,
-            now
-          );
+          const seedState = { ...createInitialState(defaultUserName), updatedAt: now, createdAt: now };
+          const seedRow = buildAgendaRow(seedState, accountId, userEmail, now);
+          lastWrittenAtRef.current = seedRow.updated_at_ms;
           hydratedRef.current = true;
           skipNextWriteRef.current = true;
-          setState(initialPayload);
+          setState(seedRow.data);
           try {
-            await setDoc(userDocRef, initialPayload);
-            setSyncStatus('cloud_synced');
-          } catch (err) {
-            handleFirestoreError(err, OperationType.CREATE, `users/${accountId}`);
+            localStorage.setItem(storageKey, JSON.stringify(seedRow.data));
+          } catch {
+            // ignore cache error
+          }
+
+          const { error: insertErr } = await supabase
+            .from(AGENDA_TABLE)
+            .upsert(seedRow, { onConflict: 'user_id' });
+          if (cancelled) return;
+          if (insertErr) {
+            logSupabaseError(insertErr, 'user_agendas.seed', { userId: accountId });
             setSyncStatus('sync_error');
+          } else {
+            setSyncStatus('cloud_synced');
           }
         }
-      },
-      (err) => {
-        handleFirestoreError(err, OperationType.GET, `users/${accountId}`);
+      } catch (err) {
+        if (cancelled) return;
+        logSupabaseError(err, 'user_agendas.hydrate', { userId: accountId });
         hydratedRef.current = true;
         setSyncStatus('sync_error');
       }
-    );
+    };
 
-    return () => unsub();
-  }, [isCloud, accountId, defaultUserName, userEmail, storageKey]);
+    hydrateFromCloud();
+
+    // Real-time Postgres Changes listener (instant sync across phone, PC, tablet)
+    const channel = supabase
+      .channel(`user-agenda-${accountId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: AGENDA_TABLE,
+          filter: `user_id=eq.${accountId}`,
+        },
+        (payload) => {
+          if (cancelled) return;
+          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+            applyCloudRow(payload.new, false);
+            hydratedRef.current = true;
+            setSyncStatus('cloud_synced');
+          }
+        }
+      )
+      .subscribe((status) => {
+        if (cancelled) return;
+        if (status === 'SUBSCRIBED' && hydratedRef.current) {
+          setSyncStatus((prev) => (prev === 'sync_error' ? 'cloud_synced' : prev));
+        }
+      });
+
+    // Reconcile automatically when returning online or resuming PWA from background
+    const handleReconnect = () => {
+      if (document.visibilityState === 'visible') {
+        hydrateFromCloud();
+      }
+    };
+    window.addEventListener('online', handleReconnect);
+    document.addEventListener('visibilitychange', handleReconnect);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', handleReconnect);
+      document.removeEventListener('visibilitychange', handleReconnect);
+      supabase.removeChannel(channel);
+    };
+  }, [isCloud, accountId, defaultUserName, userEmail, storageKey, applyCloudRow]);
 
   const forceCloudSync = useCallback(async () => {
     if (!isCloud || !accountId) return;
     setSyncStatus('syncing');
     try {
-      const userDocRef = doc(db, 'users', accountId);
-      const payload = sanitizeForFirestore(stateRef.current, accountId, userEmail, createdAtRef.current);
-      await setDoc(userDocRef, payload);
-      setSyncStatus('cloud_synced');
+      const upsertRow = buildAgendaRow(stateRef.current, accountId, userEmail, createdAtRef.current);
+      lastWrittenAtRef.current = upsertRow.updated_at_ms;
+      const { error } = await supabase
+        .from(AGENDA_TABLE)
+        .upsert(upsertRow, { onConflict: 'user_id' });
+      if (error) {
+        logSupabaseError(error, 'user_agendas.forceSync', { userId: accountId });
+        setSyncStatus('sync_error');
+      } else {
+        setSyncStatus('cloud_synced');
+      }
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `users/${accountId}`);
+      logSupabaseError(err, 'user_agendas.forceSync.catch', { userId: accountId });
       setSyncStatus('sync_error');
     }
   }, [isCloud, accountId, userEmail]);
 
-  // Save to local cache immediately + debounced write to Firestore on every user edit
+  // Save to local cache immediately + debounced upsert to Supabase on every user edit
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
@@ -317,12 +429,19 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
       setSyncStatus('syncing');
       const syncTimer = setTimeout(async () => {
         try {
-          const userDocRef = doc(db, 'users', accountId);
-          const payload = sanitizeForFirestore(state, accountId, userEmail, createdAtRef.current);
-          await setDoc(userDocRef, payload);
-          setSyncStatus('cloud_synced');
+          const upsertRow = buildAgendaRow(state, accountId, userEmail, createdAtRef.current);
+          lastWrittenAtRef.current = upsertRow.updated_at_ms;
+          const { error } = await supabase
+            .from(AGENDA_TABLE)
+            .upsert(upsertRow, { onConflict: 'user_id' });
+          if (error) {
+            logSupabaseError(error, 'user_agendas.upsert', { userId: accountId });
+            setSyncStatus('sync_error');
+          } else {
+            setSyncStatus('cloud_synced');
+          }
         } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, `users/${accountId}`);
+          logSupabaseError(err, 'user_agendas.upsert.catch', { userId: accountId });
           setSyncStatus('sync_error');
         }
       }, 400);
