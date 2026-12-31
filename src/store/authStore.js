@@ -1,4 +1,11 @@
-import { supabase, isSupabaseConfigured, setRememberSession, logSupabaseError } from '../supabase';
+import {
+  supabase,
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  isSupabaseConfigured,
+  setRememberSession,
+  logSupabaseError,
+} from '../supabase';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -143,35 +150,41 @@ export async function registerAccount({ name, email, password, confirmPassword, 
 
   try {
     setRememberSession(remember);
-    const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
-    const { data, error } = await supabase.auth.signUp({
-      email: cleanEmail,
-      password: pass,
-      options: {
-        data: { display_name: cleanName },
-        emailRedirectTo: redirectTo,
+
+    // Register via Edge Function so accounts are immediately confirmed with globally unique
+    // emails, avoiding the built-in SMTP 2-emails/hour limit and localhost redirect URLs.
+    const fnRes = await fetch(`${SUPABASE_URL}/functions/v1/register-account`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_PUBLISHABLE_KEY,
       },
+      body: JSON.stringify({
+        name: cleanName,
+        email: cleanEmail,
+        password: pass,
+      }),
     });
 
-    if (error) {
-      return { ok: false, errorCode: mapAuthErrorCode(error) };
-    }
-
-    // When email confirmation is enabled, Supabase returns a user with an empty
-    // identities array instead of an error if the email is already registered.
-    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      return { ok: false, errorCode: 'EMAIL_EXISTS' };
-    }
-
-    if (!data?.session) {
+    const fnData = await fnRes.json().catch(() => ({}));
+    if (!fnRes.ok || !fnData?.ok) {
       return {
-        ok: true,
-        needsEmailConfirmation: true,
-        email: cleanEmail,
+        ok: false,
+        errorCode: fnData?.errorCode || (fnRes.status === 409 ? 'EMAIL_EXISTS' : 'SERVER_ERROR'),
       };
     }
 
-    const session = mapSupabaseUserToSession(data.session.user);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password: pass,
+    });
+
+    if (error) {
+      logSupabaseError(error, 'auth.registerAccount.signInAfterCreate');
+      return { ok: false, errorCode: mapAuthErrorCode(error) };
+    }
+
+    const session = mapSupabaseUserToSession(data?.user || data?.session?.user || null);
     cachedSession = session;
     return { ok: true, session };
   } catch (err) {
