@@ -5,6 +5,14 @@ import { COMPANION_IDS, DEFAULT_THEME_SCHEDULE } from '../data/themes';
 const STORAGE_KEY = 'snoopy_agenda_v1';
 const AGENDA_TABLE = 'user_agendas';
 
+export const CURRENCIES = ['USD', 'COP', 'VES'];
+
+export const DEFAULT_MONEY_BUDGETS = {
+  USD: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
+  COP: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
+  VES: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
+};
+
 export function formatDateKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -35,6 +43,11 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
     skyMode: 'auto',
     themeMode: 'auto',
     themeSchedule: { ...DEFAULT_THEME_SCHEDULE },
+    moneyBudgets: {
+      USD: { ...DEFAULT_MONEY_BUDGETS.USD },
+      COP: { ...DEFAULT_MONEY_BUDGETS.COP },
+      VES: { ...DEFAULT_MONEY_BUDGETS.VES },
+    },
     points: 0,
     updatedAt: 0,
     createdAt: Date.now(),
@@ -50,8 +63,8 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
       { id: 'c3', title: 'Ideas para mi semana creativa', kind: 'Idea', status: 'todo', note: 'Fotografías y journaling' },
     ],
     transactions: [
-      { id: 'm1', date: formatDateKey(today), desc: 'Fondo de ahorro inicial', amount: 150, type: 'income', category: 'Ahorro' },
-      { id: 'm2', date: formatDateKey(today), desc: 'Café con leche y galleta', amount: 6.5, type: 'expense', category: 'Gustos' },
+      { id: 'm1', date: formatDateKey(today), desc: 'Fondo inicial', amount: 150, type: 'income', category: 'Ingreso', currency: 'USD', note: '' },
+      { id: 'm2', date: formatDateKey(today), desc: 'Café con leche y galleta', amount: 6.5, type: 'expense', category: 'Gustos', currency: 'USD', note: '' },
     ],
     habits: [
       { id: 'h1', label: 'Tomar agua al despertar', emoji: '💧' },
@@ -93,6 +106,29 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
   };
 }
 
+function sanitizeMoneyBudgets(rawBudgets) {
+  const src = rawBudgets && typeof rawBudgets === 'object' ? rawBudgets : {};
+  const result = {};
+  CURRENCIES.forEach((cur) => {
+    const item = src[cur] && typeof src[cur] === 'object' ? src[cur] : {};
+    const pct = Number(item.savingsPct);
+    const safePct = Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : 30;
+    const sf = item.savingsFixed === null || item.savingsFixed === undefined || item.savingsFixed === ''
+      ? null
+      : Math.max(0, Number(item.savingsFixed) || 0);
+    const spf = item.spendFixed === null || item.spendFixed === undefined || item.spendFixed === ''
+      ? null
+      : Math.max(0, Number(item.spendFixed) || 0);
+    result[cur] = {
+      savingsPct: safePct,
+      savingsFixed: sf,
+      spendFixed: spf,
+      mode: item.mode === 'amount' ? 'amount' : 'percent',
+    };
+  });
+  return result;
+}
+
 // Strip undefined values and enforce consistent agenda schema before persisting to Supabase
 function sanitizeAgendaData(state, createdAtFallback) {
   const cleanJson = JSON.parse(JSON.stringify(state));
@@ -126,6 +162,7 @@ function sanitizeAgendaData(state, createdAtFallback) {
     skyMode: validSky,
     themeMode: validThemeMode,
     themeSchedule: validThemeSchedule,
+    moneyBudgets: sanitizeMoneyBudgets(cleanJson.moneyBudgets),
     points: safePoints,
     updatedAt: Math.max(0, Math.round(Number(cleanJson.updatedAt) || Date.now())),
     createdAt: Math.max(0, Math.round(Number(cleanJson.createdAt) || createdAtFallback || Date.now())),
@@ -708,19 +745,23 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
   );
 
   const addTransaction = useCallback(
-    (desc, amount, type, category = 'General', date) => {
+    (desc, amount, type, category = 'General', date, currency = 'USD', note = '') => {
       const num = parseFloat(amount);
       if (!desc.trim() || Number.isNaN(num) || num <= 0) return;
+      const safeCurrency = CURRENCIES.includes(currency) ? currency : 'USD';
       mutateState((prev) => ({
         ...prev,
         transactions: [
           {
-            id: `m_${Date.now()}`,
+            id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             date: date || formatDateKey(new Date()),
             desc: desc.trim(),
             amount: num,
             type,
             category,
+            currency: safeCurrency,
+            note: String(note || '').trim(),
+            createdAt: Date.now(),
           },
           ...prev.transactions,
         ],
@@ -732,6 +773,24 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
   const deleteTransaction = useCallback(
     (id) => {
       mutateState((prev) => ({ ...prev, transactions: prev.transactions.filter((t) => t.id !== id) }));
+    },
+    [mutateState]
+  );
+
+  const updateMoneyBudget = useCallback(
+    (currency, patch) => {
+      if (!CURRENCIES.includes(currency)) return;
+      mutateState((prev) => {
+        const currentBudgets = prev.moneyBudgets || DEFAULT_MONEY_BUDGETS;
+        const existing = currentBudgets[currency] || DEFAULT_MONEY_BUDGETS[currency];
+        return {
+          ...prev,
+          moneyBudgets: {
+            ...currentBudgets,
+            [currency]: { ...existing, ...patch },
+          },
+        };
+      });
     },
     [mutateState]
   );
@@ -827,6 +886,7 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     deleteContent,
     addTransaction,
     deleteTransaction,
+    updateMoneyBudget,
     updateReset,
     addVisionItem,
     deleteVisionItem,

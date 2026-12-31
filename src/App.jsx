@@ -400,9 +400,11 @@ export default function App() {
             <MoneyView
               state={state}
               dateKey={dateKey}
+              todayKey={todayKey}
               t={t}
               onAddTransaction={store.addTransaction}
               onDeleteTransaction={store.deleteTransaction}
+              onUpdateMoneyBudget={store.updateMoneyBudget}
             />
           )}
 

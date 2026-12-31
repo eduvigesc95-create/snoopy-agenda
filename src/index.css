@@ -3414,3 +3414,1009 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   Multi-Currency Money Studio — Rich HTML5 Canvas, SVG Waves & CSS Animations
+   ========================================================================== */
+@keyframes moneyCardRise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes moneySheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  55% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes liquidWaveFront {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-40px); }
+}
+
+@keyframes liquidWaveBack {
+  0% { transform: translateX(-40px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes splitFlowShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes dayPopSpring {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dotBreath {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.32); opacity: 1; }
+}
+
+@keyframes noteSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes orbPulse {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)); }
+  50% { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 1)); }
+}
+
+@keyframes excelConfirmPop {
+  0% { transform: scale(0.95); }
+  45% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.money-hero-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px;
+}
+
+.money-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.money-hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.money-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.money-hero-content h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+}
+
+.money-hero-content p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.money-hero-snoopy {
+  animation: gentleBob 3.6s ease-in-out infinite;
+}
+
+/* 4 Multi-Currency KPI Cards */
+.money-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.money-kpi-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: moneyCardRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.money-kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px rgba(45, 22, 54, 0.12);
+}
+
+.money-kpi-sheen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 48%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  animation: moneySheenSweep 7.5s ease-in-out infinite;
+}
+
+.money-kpi-card.tone-mint { border-top: 3px solid rgba(46, 158, 110, 0.65); }
+.money-kpi-card.tone-sky { border-top: 3px solid rgba(82, 120, 209, 0.65); }
+.money-kpi-card.tone-amber { border-top: 3px solid rgba(212, 136, 35, 0.65); }
+.money-kpi-card.tone-coral { border-top: 3px solid rgba(214, 69, 93, 0.65); }
+
+.money-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.money-kpi-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.money-kpi-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.money-kpi-icon-badge.tone-mint { background: rgba(46, 158, 110, 0.14); color: #24855B; }
+.money-kpi-icon-badge.tone-sky { background: rgba(82, 120, 209, 0.14); color: #3D62B5; }
+.money-kpi-icon-badge.tone-amber { background: rgba(212, 136, 35, 0.15); color: #B87216; }
+.money-kpi-icon-badge.tone-coral { background: rgba(214, 69, 93, 0.14); color: #C0324B; }
+
+.money-kpi-currencies {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.money-kpi-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1.5px solid transparent;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.money-kpi-row:hover {
+  background: rgba(255, 255, 255, 0.78);
+  transform: translateX(2px);
+}
+
+.money-kpi-row.is-focused {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 12px rgba(40, 20, 50, 0.07);
+}
+
+.money-cur-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.money-cur-pill.compact {
+  padding: 2px 7px;
+  font-size: 0.67rem;
+}
+
+.money-kpi-val {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.money-kpi-subbadge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* Budget Sliders & SVG Liquid Gauges */
+.money-budget-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.money-budget-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.money-currency-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid var(--surface-border);
+}
+
+.money-cur-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  transition: all 0.2s ease;
+}
+
+.money-cur-tab.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(40, 20, 48, 0.16);
+}
+
+.money-split-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.48);
+  border: 1px solid var(--surface-border);
+}
+
+.money-split-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+
+.split-label-save,
+.split-label-spend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.split-label-save { color: #24855B; }
+.split-label-spend { color: #3D62B5; }
+.split-label-save em,
+.split-label-spend em { font-style: normal; opacity: 0.88; font-weight: 600; }
+
+.money-split-bar-track {
+  position: relative;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  overflow: visible;
+  background: rgba(120, 100, 130, 0.12);
+  box-shadow: inset 0 2px 5px rgba(30, 18, 40, 0.08);
+}
+
+.money-split-fill-save {
+  height: 100%;
+  border-radius: 999px 0 0 999px;
+  background: linear-gradient(90deg, #34B37E, #63D9A6, #34B37E);
+  background-size: 200% 100%;
+  animation: splitFlowShimmer 4s linear infinite;
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.money-split-fill-spend {
+  height: 100%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #648BE6, #93B4F8, #648BE6);
+  background-size: 200% 100%;
+  animation: splitFlowShimmer 5s linear infinite reverse;
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.money-split-range-input {
+  position: absolute;
+  inset: -6px 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 3;
+}
+
+.money-exact-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.money-exact-box label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+}
+
+.money-exact-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.money-pct-chip {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.money-pct-chip.save { background: rgba(46, 158, 110, 0.14); color: #217A4F; }
+.money-pct-chip.spend { background: rgba(82, 120, 209, 0.15); color: #395BA8; }
+
+.money-gauges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.money-gauge-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1.5px solid var(--surface-border);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.money-gauge-card:hover {
+  transform: translateY(-2px);
+}
+
+.money-gauge-card.is-alert {
+  border-color: rgba(214, 69, 93, 0.55);
+  background: rgba(255, 242, 244, 0.75);
+}
+
+.money-gauge-ring-wrap {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+}
+
+.money-gauge-svg {
+  display: block;
+}
+
+.money-liquid-level {
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.money-wave-path.wave-front {
+  animation: liquidWaveFront 3.4s linear infinite;
+}
+
+.money-wave-path.wave-back {
+  animation: liquidWaveBack 5.2s linear infinite;
+}
+
+.money-gauge-arc {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+}
+
+.money-gauge-orb {
+  animation: orbPulse 2.2s ease-in-out infinite;
+}
+
+.money-gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.money-gauge-center strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.85);
+}
+
+.money-gauge-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.money-gauge-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.money-gauge-amount {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.money-gauge-sub {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+/* Financial Calendar + Daily Notebook Split */
+.money-calendar-split {
+  display: grid;
+  grid-template-columns: minmax(290px, 1fr) minmax(320px, 1.25fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.money-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.money-cal-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.money-today-btn {
+  padding: 5px 11px;
+  font-size: 0.75rem;
+}
+
+.money-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.money-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.money-cal-day {
+  aspect-ratio: 1 / 1;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1.5px solid transparent;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.25s ease;
+}
+
+.money-cal-day:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(40, 20, 48, 0.1);
+}
+
+.money-cal-day.has-income {
+  background: linear-gradient(145deg, rgba(169, 240, 203, 0.72), rgba(118, 224, 174, 0.52));
+  color: #165B3C;
+  border-color: rgba(46, 158, 110, 0.42);
+}
+
+.money-cal-day.has-expense {
+  background: linear-gradient(145deg, rgba(255, 209, 218, 0.78), rgba(248, 173, 188, 0.58));
+  color: #8E1F34;
+  border-color: rgba(214, 69, 93, 0.42);
+}
+
+.money-cal-day.has-both {
+  background: linear-gradient(135deg, rgba(145, 234, 192, 0.82) 0%, rgba(145, 234, 192, 0.78) 49%, rgba(252, 187, 200, 0.82) 51%, rgba(252, 187, 200, 0.86) 100%);
+  color: #2D2030;
+  border-color: rgba(196, 90, 120, 0.42);
+}
+
+.money-cal-day.is-today {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.money-cal-day.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 18px rgba(40, 20, 48, 0.15);
+  animation: dayPopSpring 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.money-cal-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.money-cal-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  animation: dotBreath 2.4s ease-in-out infinite;
+}
+
+.money-cal-dots .dot-income { background: #1D8556; }
+.money-cal-dots .dot-expense { background: #C9314B; }
+
+.money-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--surface-border);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.money-cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.legend-swatch.income { background: linear-gradient(145deg, #9CEBC3, #68D9A2); }
+.legend-swatch.expense { background: linear-gradient(145deg, #FFC6D1, #F59BAE); }
+.legend-swatch.both { background: linear-gradient(135deg, #86E3B6 50%, #F9B2C2 50%); }
+
+/* Daily Notebook Panel */
+.money-daily-notebook {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.money-daily-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.money-daily-date {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.money-entry-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.money-entry-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1.5px solid var(--surface-border);
+  color: var(--ink-muted);
+  transition: all 0.2s ease;
+}
+
+.money-entry-tab.expense.active {
+  background: linear-gradient(135deg, #D94E66, #C43A4D);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(196, 58, 77, 0.22);
+}
+
+.money-entry-tab.income.active {
+  background: linear-gradient(135deg, #32A873, #23865A);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(35, 134, 90, 0.22);
+}
+
+.money-entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.money-form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.money-form-row.three-col {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(130px, 1.3fr) minmax(110px, 1fr);
+  gap: 8px;
+}
+
+.money-form-row.with-btn {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.money-submit-btn.income {
+  background: linear-gradient(135deg, #32A873, #217A4F);
+}
+
+.money-submit-btn.expense {
+  background: linear-gradient(135deg, #D94E66, #BD354B);
+}
+
+.money-day-subtotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.money-day-subchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--surface-border);
+  font-size: 0.76rem;
+}
+
+.money-day-subchip .pos { color: #217A4F; font-weight: 700; }
+.money-day-subchip .neg { color: #C43A4D; font-weight: 700; }
+
+/* Ruled Paper Notepad Area */
+.money-notebook-paper {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background-color: rgba(255, 253, 249, 0.78);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 35px,
+    rgba(196, 168, 188, 0.18) 35px,
+    rgba(196, 168, 188, 0.18) 36px
+  );
+  border: 1.5px dashed var(--surface-border);
+  min-height: 128px;
+}
+
+.money-notebook-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 4px;
+}
+
+.money-notebook-empty img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.money-notebook-empty strong {
+  display: block;
+  font-size: 0.9rem;
+  margin-bottom: 3px;
+}
+
+.money-notebook-empty span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.money-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.money-note-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  border-left: 4px solid #C43A4D;
+  box-shadow: 0 3px 10px rgba(40, 20, 48, 0.05);
+  animation: noteSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.money-note-item.income {
+  border-left-color: #2B8A5B;
+}
+
+.money-note-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.money-note-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.money-note-top strong {
+  font-size: 0.88rem;
+}
+
+.money-note-extra {
+  margin: 3px 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.money-note-amount {
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.money-note-amount.income { color: #217A4F; }
+.money-note-amount.expense { color: #C43A4D; }
+
+/* History & Export Footer */
+.money-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.money-history-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.money-export-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+  overflow: hidden;
+}
+
+.money-export-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 600px;
+}
+
+.money-export-sprite {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.money-export-info h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+}
+
+.money-export-info p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.money-export-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.money-excel-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #278C61, #1F734F);
+  padding: 11px 20px;
+}
+
+.money-excel-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  animation: moneySheenSweep 4.8s ease-in-out infinite;
+}
+
+.money-excel-btn.is-done {
+  animation: excelConfirmPop 0.4s ease;
+}
+
+/* Dark Night Theme Overrides for Money Studio */
+.is-night .money-kpi-row,
+.is-night .money-split-slider-wrap,
+.is-night .money-gauge-card,
+.is-night .money-cal-day:not(.has-income):not(.has-expense):not(.has-both),
+.is-night .money-currency-tabs,
+.is-night .money-entry-tab:not(.active),
+.is-night .money-day-subchip {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f1ff;
+}
+
+.is-night .money-kpi-row.is-focused {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.is-night .money-kpi-val,
+.is-night .money-gauge-amount,
+.is-night .money-gauge-center strong {
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.is-night .money-notebook-paper {
+  background-color: rgba(26, 22, 44, 0.65);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 35px,
+    rgba(220, 210, 255, 0.1) 35px,
+    rgba(220, 210, 255, 0.1) 36px
+  );
+}
+
+.is-night .money-note-item {
+  background: rgba(38, 32, 66, 0.85);
+  color: #f6f3ff;
+}
+
+@media (max-width: 980px) {
+  .money-kpi-grid,
+  .money-gauges-grid,
+  .money-calendar-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .money-hero-card {
+    padding: 16px;
+  }
+
+  .money-exact-inputs-grid,
+  .money-form-row.three-col {
+    grid-template-columns: 1fr;
+  }
+
+  .money-gauge-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .money-kpi-card,
+  .money-kpi-sheen,
+  .money-wave-path,
+  .money-split-fill-save,
+  .money-split-fill-spend,
+  .money-cal-dots i,
+  .money-excel-btn::after,
+  .money-hero-snoopy {
+    animation: none !important;
+  }
+}
