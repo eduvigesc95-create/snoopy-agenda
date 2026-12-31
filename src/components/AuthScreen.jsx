@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Mail,
   Lock,
@@ -12,6 +12,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Sparkles,
+  Cloud,
 } from 'lucide-react';
 import { COMPANIONS } from '../data/themes';
 import { SPRITES } from '../assets/sprites';
@@ -20,6 +21,7 @@ import {
   registerAccount,
   loginAccount,
   hasAnyAccount,
+  fetchAuthCloudStatus,
 } from '../store/authStore';
 
 const SKY_OPTIONS = [
@@ -64,6 +66,22 @@ export default function AuthScreen({
   const [errorMsg, setErrorMsg] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [cloudReady, setCloudReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchAuthCloudStatus().then((res) => {
+      if (active) {
+        setCloudReady(res.cloudReady);
+        if (res.cloudReady) {
+          setMode('login');
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const a = t.auth;
   const { palette } = companion;
@@ -312,6 +330,25 @@ export default function AuthScreen({
             <div className="auth-heading">
               <h1>{mode === 'login' ? a.welcomeBack : a.createTitle}</h1>
               <p>{mode === 'login' ? a.loginSubtitle : a.registerSubtitle}</p>
+              {cloudReady && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    marginTop: 6,
+                    padding: '3px 10px',
+                    borderRadius: 999,
+                    background: 'rgba(43, 156, 103, 0.12)',
+                    color: '#217a4f',
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  <Cloud size={12} />
+                  {lang === 'es' ? 'Sincronizado en la nube' : 'Cloud synced across devices'}
+                </span>
+              )}
             </div>
 
             {/* Segmented Mode Switcher */}

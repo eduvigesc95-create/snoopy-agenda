@@ -40,7 +40,11 @@ export default function App() {
     lang: 'es',
   }));
 
-  const store = useAgendaStore(session?.id || 'guest', session?.name || 'Snoopy Lover');
+  const store = useAgendaStore(
+    session?.id || 'guest',
+    session?.name || 'Snoopy Lover',
+    session?.token || null
+  );
   const { state } = store;
 
   const todayKey = useMemo(() => formatDateKey(new Date()), []);
@@ -252,6 +256,8 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
         session={session}
         onLogout={handleLogout}
+        syncStatus={store.syncStatus}
+        onRetrySync={store.pullFromCloud}
       />
 
       {/* Active Page Canvas */}

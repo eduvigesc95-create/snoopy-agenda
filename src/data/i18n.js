@@ -88,6 +88,7 @@ export const TRANSLATIONS = {
         PASSWORD_MISMATCH: 'Las contraseñas no coinciden.',
         EMAIL_EXISTS: 'Ya existe una cuenta registrada con este correo. Inicia sesión.',
         INVALID_CREDENTIALS: 'Correo o contraseña incorrectos. Verifica tus datos.',
+        SERVER_ERROR: 'No se pudo conectar con la nube. Intenta de nuevo en unos segundos.',
       },
     },
     months: [
@@ -255,6 +256,7 @@ export const TRANSLATIONS = {
         PASSWORD_MISMATCH: 'Passwords do not match.',
         EMAIL_EXISTS: 'An account with this email already exists. Try signing in.',
         INVALID_CREDENTIALS: 'Incorrect email or password. Please double-check your credentials.',
+        SERVER_ERROR: 'Could not reach the cloud server. Please try again shortly.',
       },
     },
     months: [

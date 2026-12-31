@@ -41,7 +41,33 @@ export default function Sidebar({
   onCloseMobile,
   session,
   onLogout,
+  syncStatus,
+  onRetrySync,
 }) {
+  const syncLabel =
+    syncStatus === 'cloud_synced'
+      ? lang === 'es'
+        ? 'En la nube'
+        : 'Cloud synced'
+      : syncStatus === 'syncing'
+        ? lang === 'es'
+          ? 'Sincronizando...'
+          : 'Syncing...'
+        : syncStatus === 'sync_error'
+          ? lang === 'es'
+            ? 'Reintentar sync'
+            : 'Retry sync'
+          : t.saved;
+
+  const dotColor =
+    syncStatus === 'cloud_synced'
+      ? '#2b9c67'
+      : syncStatus === 'syncing'
+        ? '#e59a3c'
+        : syncStatus === 'sync_error'
+          ? '#d63b43'
+          : '#4caf7d';
+
   return (
     <>
       <div
@@ -102,10 +128,24 @@ export default function Sidebar({
         )}
 
         <div className="sidebar-footer">
-          <div className="saved-indicator">
-            <span className={`saved-dot ${savePulse ? 'pulse' : ''}`} />
-            <span>{t.saved}</span>
-          </div>
+          <button
+            type="button"
+            className="saved-indicator"
+            onClick={syncStatus === 'sync_error' ? onRetrySync : undefined}
+            title={
+              syncStatus === 'cloud_synced'
+                ? lang === 'es'
+                  ? 'Sincronizado en la nube entre todos tus dispositivos'
+                  : 'Synced to cloud across all your devices'
+                : undefined
+            }
+          >
+            <span
+              className={`saved-dot ${savePulse || syncStatus === 'syncing' ? 'pulse' : ''}`}
+              style={{ background: dotColor }}
+            />
+            <span>{syncLabel}</span>
+          </button>
           <div className="sidebar-footer-actions">
             <button
               type="button"
