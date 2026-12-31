@@ -2955,3 +2955,462 @@ textarea {
 
 
 
+
+/* ==========================================================================
+   Inline Snoopy Card & Mood Sprites + Dedicated Themes Page (Temas)
+   ========================================================================== */
+.card-title-with-sprite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-mini-sprite {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mood-chip-with-sprite {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px 6px 8px;
+}
+
+.mood-chip-sprite {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.themes-mode-head,
+.themes-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.themes-helper-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.themes-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.themes-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.themes-mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1.5px solid var(--surface-border);
+  color: var(--ink);
+  transition: all 0.2s ease;
+}
+
+.themes-mode-btn strong {
+  display: block;
+  font-size: 0.92rem;
+  margin-bottom: 2px;
+}
+
+.themes-mode-btn span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.themes-mode-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(34, 20, 44, 0.16);
+}
+
+.themes-mode-btn.active span {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.themes-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.theme-period-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.48);
+  border: 1.5px solid var(--surface-border);
+}
+
+.theme-period-box.is-current {
+  border-color: var(--accent);
+  box-shadow: 0 8px 22px rgba(48, 22, 44, 0.08);
+}
+
+.theme-period-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.theme-period-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-period-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.theme-period-name {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+
+.theme-period-hours {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.theme-now-badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.theme-slot-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 9px;
+}
+
+.theme-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 11px 8px 10px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  color: #2b2233;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  position: relative;
+}
+
+.theme-choice-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(38, 22, 48, 0.12);
+}
+
+.theme-choice-card.selected {
+  box-shadow: 0 8px 20px rgba(38, 22, 48, 0.18);
+}
+
+.theme-choice-card.is-dark-preview,
+.theme-gallery-card.is-dark-preview {
+  color: #f6f3ff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.theme-choice-card.is-dark-preview .theme-choice-tag,
+.theme-gallery-card.is-dark-preview .theme-gallery-info span {
+  color: rgba(235, 232, 255, 0.8);
+}
+
+.theme-choice-top {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.theme-choice-sprite {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(24, 16, 36, 0.16));
+}
+
+.theme-picked-check {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+
+.theme-choice-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.theme-choice-tag {
+  font-size: 0.69rem;
+  color: rgba(45, 34, 52, 0.72);
+  line-height: 1.25;
+}
+
+.theme-swatches-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.theme-swatch-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.theme-any-select-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.theme-any-select {
+  width: 100%;
+  font-size: 0.8rem;
+  padding: 7px 11px;
+}
+
+.themes-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 14px;
+}
+
+.theme-gallery-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.62);
+  color: #2b2233;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.theme-gallery-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(36, 22, 48, 0.14);
+}
+
+.theme-gallery-card.is-active {
+  box-shadow: 0 12px 28px rgba(36, 22, 48, 0.2);
+}
+
+.theme-gallery-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.theme-gallery-period-chip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.75);
+  color: #2b2233;
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+
+.theme-gallery-card.is-dark-preview .theme-gallery-period-chip {
+  background: rgba(255, 255, 255, 0.16);
+  color: #f6f3ff;
+}
+
+.theme-gallery-sprites {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 0 2px;
+}
+
+.theme-trio-main {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(24, 16, 36, 0.18));
+}
+
+.theme-trio-side {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  opacity: 0.95;
+  filter: drop-shadow(0 4px 8px rgba(24, 16, 36, 0.14));
+}
+
+.theme-gallery-info {
+  text-align: center;
+}
+
+.theme-gallery-info strong {
+  display: block;
+  font-size: 0.98rem;
+  margin-bottom: 2px;
+}
+
+.theme-gallery-info span {
+  display: block;
+  font-size: 0.76rem;
+  color: rgba(45, 34, 52, 0.75);
+}
+
+.theme-gallery-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.theme-apply-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.84);
+  color: #2b2233;
+  border: 1.5px solid rgba(45, 34, 52, 0.12);
+  font-size: 0.77rem;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.theme-apply-btn:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+.theme-quick-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.theme-mini-slot-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.84);
+  color: #2b2233;
+  border: 1px solid rgba(45, 34, 52, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+}
+
+.theme-mini-slot-btn:hover {
+  transform: scale(1.06);
+}
+
+/* Dark theme contrast overrides for controls inside ThemesView */
+.is-night .themes-mode-btn:not(.active) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f1ff;
+}
+
+.is-night .themes-mode-btn:not(.active) span {
+  color: rgba(235, 232, 255, 0.74);
+}
+
+.is-night .theme-period-box {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.is-night .theme-period-name,
+.is-night .theme-period-icon {
+  color: #f4f1ff;
+}
+
+.is-night .theme-period-hours,
+.is-night .theme-any-select-row,
+.is-night .themes-helper-text {
+  color: rgba(235, 232, 255, 0.75);
+}
+
+@media (max-width: 1080px) {
+  .themes-schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .themes-mode-toggle {
+    grid-template-columns: 1fr;
+  }
+
+  .themes-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .theme-slot-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

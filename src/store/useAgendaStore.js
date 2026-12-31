@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, isSupabaseConfigured, logSupabaseError } from '../supabase';
+import { COMPANION_IDS, DEFAULT_THEME_SCHEDULE } from '../data/themes';
 
 const STORAGE_KEY = 'snoopy_agenda_v1';
 const AGENDA_TABLE = 'user_agendas';
@@ -32,6 +33,8 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
     wordOfYear: 'depende de ti',
     companion: 'amor',
     skyMode: 'auto',
+    themeMode: 'auto',
+    themeSchedule: { ...DEFAULT_THEME_SCHEDULE },
     points: 0,
     updatedAt: 0,
     createdAt: Date.now(),
@@ -70,21 +73,21 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
         title: 'Creatividad sin prisa',
         note: 'Pintar, escribir y crear cosas que me hagan feliz.',
         color: '#FFF3D6',
-        sprite: 'painter',
+        sprite: 'spa',
       },
       {
         id: 'v3',
         title: 'Descanso reparador',
         note: 'Dormir bien y cuidar mi paz mental.',
         color: '#E9E5FF',
-        sprite: 'moon',
+        sprite: 'stargazer',
       },
       {
         id: 'v4',
         title: 'Aventuras y metas cumplidas',
         note: 'Atreverme a soñar en grande este año.',
         color: '#E0F2FE',
-        sprite: 'cape',
+        sprite: 'glasses',
       },
     ],
   };
@@ -94,12 +97,21 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
 function sanitizeAgendaData(state, createdAtFallback) {
   const cleanJson = JSON.parse(JSON.stringify(state));
   const validLang = cleanJson.lang === 'en' ? 'en' : 'es';
-  const validCompanion = ['amor', 'clasico', 'musica'].includes(cleanJson.companion)
+  const validCompanion = COMPANION_IDS.includes(cleanJson.companion)
     ? cleanJson.companion
     : 'amor';
   const validSky = ['auto', 'dawn', 'day', 'sunset', 'night'].includes(cleanJson.skyMode)
     ? cleanJson.skyMode
     : 'auto';
+  const validThemeMode = cleanJson.themeMode === 'manual' ? 'manual' : 'auto';
+  const rawSched = cleanJson.themeSchedule && typeof cleanJson.themeSchedule === 'object'
+    ? cleanJson.themeSchedule
+    : {};
+  const validThemeSchedule = {
+    morning: COMPANION_IDS.includes(rawSched.morning) ? rawSched.morning : DEFAULT_THEME_SCHEDULE.morning,
+    afternoon: COMPANION_IDS.includes(rawSched.afternoon) ? rawSched.afternoon : DEFAULT_THEME_SCHEDULE.afternoon,
+    night: COMPANION_IDS.includes(rawSched.night) ? rawSched.night : DEFAULT_THEME_SCHEDULE.night,
+  };
   const safeYear = Math.max(2020, Math.min(2099, Math.round(Number(cleanJson.year) || new Date().getFullYear())));
   const safePoints = Math.max(0, Math.min(10000000, Math.round(Number(cleanJson.points) || 0)));
   const safeUserName = String(cleanJson.userName || 'Snoopy Lover').trim().slice(0, 60) || 'Snoopy Lover';
@@ -112,6 +124,8 @@ function sanitizeAgendaData(state, createdAtFallback) {
     wordOfYear: safeWord,
     companion: validCompanion,
     skyMode: validSky,
+    themeMode: validThemeMode,
+    themeSchedule: validThemeSchedule,
     points: safePoints,
     updatedAt: Math.max(0, Math.round(Number(cleanJson.updatedAt) || Date.now())),
     createdAt: Math.max(0, Math.round(Number(cleanJson.createdAt) || createdAtFallback || Date.now())),

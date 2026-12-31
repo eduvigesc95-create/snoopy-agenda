@@ -8,7 +8,7 @@ export default function ReminderToast({ toasts, lang, onDismiss, onCompleteTask 
     <div className="reminder-toast-stack" aria-live="polite">
       {toasts.map((item) => (
         <div key={item.toastId} className="reminder-toast-card" role="status">
-          <img src={SPRITES.balloon} alt="Snoopy recordatorio" className="reminder-toast-sprite" />
+          <img src={SPRITES.letters} alt="Snoopy recordatorio" className="reminder-toast-sprite" />
           <div className="reminder-toast-body">
             <div className="reminder-toast-head">
               <span className="reminder-toast-badge">

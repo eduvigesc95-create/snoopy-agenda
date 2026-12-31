@@ -29,35 +29,35 @@ export function JourneyView({ state, todayKey, streak, level, t }) {
       id: 'b1',
       title: state.lang === 'es' ? 'Primer Paso' : 'First Step',
       desc: state.lang === 'es' ? 'Completa tu primera tarea' : 'Complete your first task',
-      sprite: SPRITES.classic,
+      sprite: SPRITES.walk,
       unlocked: totalDone >= 1,
     },
     {
       id: 'b2',
       title: state.lang === 'es' ? 'Cima Alcanzada' : 'Summit Reached',
       desc: state.lang === 'es' ? 'Llega al 100% un día' : 'Hit 100% in a day',
-      sprite: SPRITES.cape,
+      sprite: SPRITES.glasses,
       unlocked: summitDays >= 1,
     },
     {
       id: 'b3',
-      title: state.lang === 'es' ? 'Constancia x3' : '3-Day Streak',
+      title: state.lang === 'es' ? 'Racha en Llamas' : 'Streak on Fire',
       desc: state.lang === 'es' ? 'Mantén 3 días de racha' : 'Keep a 3-day streak',
-      sprite: SPRITES.balloon,
+      sprite: SPRITES.fire,
       unlocked: streak >= 3,
     },
     {
       id: 'b4',
       title: state.lang === 'es' ? 'Soñador Activo' : 'Goal Dreamer',
       desc: state.lang === 'es' ? 'Ten 3 o más metas' : 'Create 3+ goals',
-      sprite: SPRITES.heart,
+      sprite: SPRITES.letters,
       unlocked: state.goals.length >= 3,
     },
     {
       id: 'b5',
       title: state.lang === 'es' ? 'Explorador Nivel 2' : 'Level 2 Explorer',
       desc: state.lang === 'es' ? 'Alcanza 100 puntos' : 'Reach 100 points',
-      sprite: SPRITES.headphones,
+      sprite: SPRITES.studio,
       unlocked: level >= 2,
     },
   ];
@@ -69,7 +69,7 @@ export function JourneyView({ state, todayKey, streak, level, t }) {
           <h1>{s.title}</h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.balloon} alt="Snoopy recorrido" className="page-header-sprite" />
+        <img src={SPRITES.walk} alt="Snoopy recorrido" className="page-header-sprite" />
       </div>
 
       <div className="grid-3">
@@ -160,7 +160,7 @@ export function GoalsView({ state, t, onAddGoal, onUpdateGoalProgress, onDeleteG
           <h1>{s.title}</h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.cape} alt="Snoopy metas" className="page-header-sprite" />
+        <img src={SPRITES.glasses} alt="Snoopy metas" className="page-header-sprite" />
       </div>
 
       <section className="glass-card">
@@ -255,7 +255,7 @@ export function ContentView({ state, t, onAddContent, onCycleStatus, onDeleteCon
           <h1>{s.title}</h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.laptop} alt="Snoopy contenido" className="page-header-sprite" />
+        <img src={SPRITES.studio} alt="Snoopy contenido y música" className="page-header-sprite" />
       </div>
 
       <section className="glass-card">

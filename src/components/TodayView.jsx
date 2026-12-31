@@ -4,10 +4,6 @@ import {
   ChevronRight,
   Pencil,
   Flame,
-  Sunrise,
-  Sun,
-  Sunset,
-  Moon,
   Check,
   Trash2,
   Star,
@@ -20,7 +16,7 @@ import {
   CalendarCheck,
 } from 'lucide-react';
 import MountainScene from './MountainScene';
-import { COMPANIONS, getGreetingPeriod } from '../data/themes';
+import { getGreetingPeriod } from '../data/themes';
 import { SPRITES } from '../assets/sprites';
 import { downloadPhoneCalendarAlarm } from '../utils/calendarExport';
 import {
@@ -28,14 +24,6 @@ import {
   shiftDateKey,
   computeDayProgress,
 } from '../store/useAgendaStore';
-
-const SKY_OPTIONS = [
-  { id: 'auto', icon: null },
-  { id: 'dawn', icon: Sunrise },
-  { id: 'day', icon: Sun },
-  { id: 'sunset', icon: Sunset },
-  { id: 'night', icon: Moon },
-];
 
 export default function TodayView({
   state,
@@ -319,42 +307,6 @@ export default function TodayView({
                 </span>
               </div>
             </div>
-
-            {/* Sky / Time-of-day selector */}
-            <div className="sky-selector" role="group" aria-label="Ambiente del cielo">
-              {SKY_OPTIONS.map(({ id, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  id={`sky-${id}`}
-                  className={`sky-btn ${state.skyMode === id ? 'active' : ''}`}
-                  onClick={() => onUpdateSettings({ skyMode: id })}
-                  title={id}
-                >
-                  {Icon ? <Icon size={15} /> : t.auto}
-                </button>
-              ))}
-            </div>
-
-            {/* Companion / Theme Selector */}
-            <div className="companion-selector" role="group" aria-label="Estilo Snoopy">
-              {Object.values(COMPANIONS).map((comp) => (
-                <button
-                  key={comp.id}
-                  type="button"
-                  id={`companion-${comp.id}`}
-                  className={`companion-btn ${state.companion === comp.id ? 'active' : ''}`}
-                  onClick={() => onUpdateSettings({ companion: comp.id })}
-                >
-                  <img
-                    src={comp.sprite}
-                    alt={comp.name[state.lang]}
-                    className="companion-thumb"
-                  />
-                  <span>{comp.name[state.lang]}</span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
@@ -457,8 +409,8 @@ export default function TodayView({
       <section className="glass-card reset-banner">
         <div className="reset-banner-left">
           <img
-            src={SPRITES.coffee}
-            alt="Snoopy café"
+            src={SPRITES.spa}
+            alt="Snoopy reset spa"
             className="reset-banner-mini"
           />
           <div>
@@ -653,7 +605,7 @@ export default function TodayView({
 
         {dayRecord.todos.length === 0 ? (
           <div className="empty-state">
-            <img src={SPRITES.balloon} alt="Snoopy globo" />
+            <img src={SPRITES.curious} alt="Snoopy curioso" />
             <span>{t.noTasksYet}</span>
           </div>
         ) : filteredTodos.length === 0 ? (

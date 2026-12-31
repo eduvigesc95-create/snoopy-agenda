@@ -92,26 +92,13 @@ export default function MountainScene({ progressPct, companion, sky, lang = 'es'
   };
 
   // Theme-specific floating Snoopy ambient particles
-  const ambientParticles =
-    companion.id === 'amor'
-      ? [
-          { symbol: '♥', left: '22%', bottom: '28%', delay: '0s', dur: '5.6s' },
-          { symbol: '♥', left: '78%', bottom: '32%', delay: '1.8s', dur: '6.2s' },
-          { symbol: '✦', left: '44%', bottom: '58%', delay: '3.1s', dur: '5.8s' },
-          { symbol: '♥', left: '62%', bottom: '24%', delay: '2.4s', dur: '6.6s' },
-        ]
-      : companion.id === 'musica'
-        ? [
-            { symbol: '♪', left: '23%', bottom: '28%', delay: '0s', dur: '5.2s' },
-            { symbol: '♫', left: '79%', bottom: '34%', delay: '1.4s', dur: '6.0s' },
-            { symbol: '♪', left: '48%', bottom: '56%', delay: '2.7s', dur: '5.5s' },
-            { symbol: '✦', left: '64%', bottom: '26%', delay: '3.5s', dur: '6.4s' },
-          ]
-        : [
-            { symbol: '🐾', left: '23%', bottom: '26%', delay: '0.2s', dur: '6.2s' },
-            { symbol: '✦', left: '77%', bottom: '34%', delay: '1.6s', dur: '5.8s' },
-            { symbol: '✦', left: '42%', bottom: '58%', delay: '2.9s', dur: '6.4s' },
-          ];
+  const symbols = companion.particleSet || ['🐾', '✦', '♥', '✦'];
+  const ambientParticles = [
+    { symbol: symbols[0], left: '22%', bottom: '28%', delay: '0s', dur: '5.6s' },
+    { symbol: symbols[1], left: '78%', bottom: '32%', delay: '1.6s', dur: '6.2s' },
+    { symbol: symbols[2], left: '44%', bottom: '58%', delay: '2.9s', dur: '5.8s' },
+    { symbol: symbols[3] || symbols[0], left: '62%', bottom: '24%', delay: '2.2s', dur: '6.5s' },
+  ];
 
   return (
     <div className="mountain-scene-layer">

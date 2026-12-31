@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Menu } from 'lucide-react';
-import { COMPANIONS, resolveSkyMode } from './data/themes';
+import { COMPANIONS, resolveSkyMode, resolveActiveTheme } from './data/themes';
 import { TRANSLATIONS } from './data/i18n';
 import {
   useAgendaStore,
@@ -32,13 +32,15 @@ import {
   YearView,
   VisionView,
 } from './components/sections/CalendarYearVision';
+import ThemesView from './components/sections/ThemesView';
 
 export default function App() {
   const [session, setSession] = useState(() => getActiveSession());
   const [authReady, setAuthReady] = useState(false);
+  const [clockTick, setClockTick] = useState(() => Date.now());
   const [preAuthPrefs, setPreAuthPrefs] = useState(() => ({
-    companion: 'amor',
-    skyMode: 'sunset',
+    companion: 'durazno',
+    skyMode: 'auto',
     lang: 'es',
   }));
 
@@ -48,6 +50,20 @@ export default function App() {
       setAuthReady(true);
     });
     return () => unsub();
+  }, []);
+
+  // Re-evaluate automatic hourly theme every minute & when returning to the app
+  useEffect(() => {
+    const refreshClock = () => setClockTick(Date.now());
+    const timer = setInterval(refreshClock, 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshClock();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   const store = useAgendaStore(
@@ -64,13 +80,26 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const activeLang = session ? state.lang : preAuthPrefs.lang;
-  const activeCompanionId = session ? state.companion : preAuthPrefs.companion;
-  const activeSkyMode = session ? state.skyMode : preAuthPrefs.skyMode;
+  const activeTheme = useMemo(
+    () =>
+      resolveActiveTheme({
+        themeMode: state.themeMode,
+        companion: state.companion,
+        themeSchedule: state.themeSchedule,
+        date: new Date(clockTick),
+      }),
+    [state.themeMode, state.companion, state.themeSchedule, clockTick]
+  );
+
+  const activeCompanionId = session ? activeTheme.companionId : preAuthPrefs.companion;
+  const activeSkyMode = session ? activeTheme.skyKey : preAuthPrefs.skyMode;
 
   const t = TRANSLATIONS[activeLang] || TRANSLATIONS.es;
-  const companion = COMPANIONS[activeCompanionId] || COMPANIONS.amor;
-  const resolvedSky = resolveSkyMode(activeSkyMode);
-  const sky = companion.skies[resolvedSky] || companion.skies.day;
+  const companion = session
+    ? activeTheme.companion
+    : COMPANIONS[activeCompanionId] || COMPANIONS.durazno;
+  const resolvedSky = session ? activeTheme.skyKey : resolveSkyMode(activeSkyMode, new Date(clockTick));
+  const sky = session ? activeTheme.sky : companion.skies[resolvedSky] || companion.skies.day;
 
   const handleMarkReminderFired = useCallback(
     (dKey, todoId) => {
@@ -114,8 +143,8 @@ export default function App() {
 
   const handleLogout = async () => {
     setPreAuthPrefs({
-      companion: state.companion || 'amor',
-      skyMode: state.skyMode || 'sunset',
+      companion: activeTheme.companionId || 'durazno',
+      skyMode: 'auto',
       lang: state.lang || 'es',
     });
     await clearSession();
@@ -436,6 +465,15 @@ export default function App() {
               t={t}
               onAddVision={store.addVisionItem}
               onDeleteVision={store.deleteVisionItem}
+            />
+          )}
+
+          {activeTab === 'themes' && (
+            <ThemesView
+              state={state}
+              activeTheme={activeTheme}
+              t={t}
+              onUpdateSettings={store.updateSettings}
             />
           )}
         </div>

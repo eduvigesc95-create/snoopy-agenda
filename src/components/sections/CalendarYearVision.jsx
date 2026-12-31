@@ -161,7 +161,7 @@ export function CalendarView({
           </h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.reading} alt="Snoopy calendario" className="page-header-sprite" />
+        <img src={SPRITES.letters} alt="Snoopy calendario" className="page-header-sprite" />
       </div>
 
       <div className="calendar-split">
@@ -671,8 +671,25 @@ export function YearView({ state, t, onOpenDayInToday }) {
 }
 
 /* ===================== VISION BOARD VIEW ===================== */
-const CARD_TINTS = ['#FCE4EE', '#FFF3D6', '#E9E5FF', '#E0F2FE', '#E6F7EE'];
-const STICKER_CHOICES = ['heart', 'classic', 'painter', 'moon', 'cape', 'balloon', 'headphones'];
+const CARD_TINTS = ['#FCE4EE', '#FFF3D6', '#E9E5FF', '#E0F2FE', '#E6F7EE', '#FDECE1'];
+const STICKER_CHOICES = [
+  'heart',
+  'spa',
+  'glasses',
+  'letters',
+  'studio',
+  'water',
+  'sleepy',
+  'soda',
+  'fire',
+  'curious',
+  'walk',
+  'matcha',
+  'cloud',
+  'peach',
+  'lemon',
+  'stargazer',
+];
 
 export function VisionView({ state, t, onAddVision, onDeleteVision }) {
   const s = t.sections.vision;

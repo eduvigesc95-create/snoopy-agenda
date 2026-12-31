@@ -371,17 +371,20 @@ export default function AuthScreen({
           </div>
 
           <div className="companion-selector" role="group" aria-label="Tema Snoopy">
-            {Object.values(COMPANIONS).map((comp) => (
-              <button
-                key={comp.id}
-                type="button"
-                className={`companion-btn ${companionId === comp.id ? 'active' : ''}`}
-                onClick={() => onSelectCompanion(comp.id)}
-              >
-                <img src={comp.sprite} alt={comp.name[lang]} className="companion-thumb" />
-                <span>{comp.name[lang]}</span>
-              </button>
-            ))}
+            {['matcha', 'durazno', 'medianoche'].map((id) => {
+              const comp = COMPANIONS[id];
+              return (
+                <button
+                  key={comp.id}
+                  type="button"
+                  className={`companion-btn ${companionId === comp.id ? 'active' : ''}`}
+                  onClick={() => onSelectCompanion(comp.id)}
+                >
+                  <img src={comp.sprite} alt={comp.name[lang]} className="companion-thumb" />
+                  <span>{comp.name[lang]}</span>
+                </button>
+              );
+            })}
           </div>
 
           <button

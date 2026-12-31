@@ -9,6 +9,7 @@ import {
   CalendarDays,
   LayoutGrid,
   Image as ImageIcon,
+  Palette,
   SlidersHorizontal,
   LogOut,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { id: 'calendar', icon: CalendarDays },
   { id: 'year', icon: LayoutGrid },
   { id: 'vision', icon: ImageIcon },
+  { id: 'themes', icon: Palette },
 ];
 
 export default function Sidebar({

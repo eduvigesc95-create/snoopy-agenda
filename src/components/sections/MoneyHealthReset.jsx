@@ -34,7 +34,7 @@ export function MoneyView({ state, dateKey, t, onAddTransaction, onDeleteTransac
           <h1>{s.title}</h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.classic} alt="Snoopy finanzas" className="page-header-sprite" />
+        <img src={SPRITES.soda} alt="Snoopy finanzas" className="page-header-sprite" />
       </div>
 
       <div className="grid-3">
@@ -132,11 +132,11 @@ export function HealthView({
   const [habitDraft, setHabitDraft] = useState('');
 
   const moods = [
-    { id: 'happy', label: state.lang === 'es' ? '😊 Feliz' : '😊 Happy' },
-    { id: 'loved', label: state.lang === 'es' ? '🥰 Agradecido' : '🥰 Loved' },
-    { id: 'calm', label: state.lang === 'es' ? '😌 Tranquilo' : '😌 Calm' },
-    { id: 'tired', label: state.lang === 'es' ? '😴 Cansado' : '😴 Tired' },
-    { id: 'stressed', label: state.lang === 'es' ? '🌧️ Abrumado' : '🌧️ Stressed' },
+    { id: 'happy', label: state.lang === 'es' ? 'Feliz' : 'Happy', sprite: SPRITES.glasses },
+    { id: 'loved', label: state.lang === 'es' ? 'Agradecido' : 'Loved', sprite: SPRITES.letters },
+    { id: 'calm', label: state.lang === 'es' ? 'Tranquilo' : 'Calm', sprite: SPRITES.spa },
+    { id: 'tired', label: state.lang === 'es' ? 'Cansado' : 'Tired', sprite: SPRITES.sleepy },
+    { id: 'stressed', label: state.lang === 'es' ? 'Abrumado' : 'Stressed', sprite: SPRITES.fire },
   ];
 
   const handleAddHabit = (e) => {
@@ -153,14 +153,17 @@ export function HealthView({
           <h1>{s.title}</h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.moon} alt="Snoopy salud" className="page-header-sprite" />
+        <img src={SPRITES.water} alt="Snoopy hidratación y salud" className="page-header-sprite" />
       </div>
 
       <div className="grid-2">
         {/* Water Tracker */}
         <section className="glass-card">
           <h2 className="card-title">
-            <span>{s.water}</span>
+            <span className="card-title-with-sprite">
+              <img src={SPRITES.water} alt="" className="card-mini-sprite" />
+              {s.water}
+            </span>
             <span style={{ color: 'var(--accent-text)', fontSize: '0.9rem' }}>
               {dayRecord.water || 0} / 8
             </span>
@@ -190,7 +193,10 @@ export function HealthView({
         {/* Sleep Tracker */}
         <section className="glass-card">
           <h2 className="card-title">
-            <span>{s.sleep}</span>
+            <span className="card-title-with-sprite">
+              <img src={SPRITES.sleepy} alt="" className="card-mini-sprite" />
+              {s.sleep}
+            </span>
             <span style={{ color: 'var(--accent-text)', fontSize: '0.95rem' }}>
               {dayRecord.sleep ?? 7.5} h
             </span>
@@ -220,10 +226,11 @@ export function HealthView({
             <button
               key={m.id}
               type="button"
-              className={`mood-chip ${dayRecord.mood === m.id ? 'active' : ''}`}
+              className={`mood-chip mood-chip-with-sprite ${dayRecord.mood === m.id ? 'active' : ''}`}
               onClick={() => onUpdateDay(dateKey, { mood: m.id })}
             >
-              {m.label}
+              <img src={m.sprite} alt="" className="mood-chip-sprite" />
+              <span>{m.label}</span>
             </button>
           ))}
         </div>
@@ -304,7 +311,7 @@ export function ResetView({ state, dateKey, t, onUpdateReset }) {
           </h1>
           <p>{s.sub}</p>
         </div>
-        <img src={SPRITES.coffee} alt="Snoopy reset" className="page-header-sprite" />
+        <img src={SPRITES.spa} alt="Snoopy reset spa" className="page-header-sprite" />
       </div>
 
       {/* Month Pill Bar */}
