@@ -2393,4 +2393,565 @@ button {
   }
 }
 
+/* ==========================================================================
+   Snoopy-Themed Animations & Tactile Micro-Interactions
+   ========================================================================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.btn-primary:active,
+.btn-soft:active,
+.nav-item:active,
+.cal-cell:active,
+.mobile-tab-btn:active {
+  transform: scale(0.97);
+}
+
+/* Smooth page transition when switching tabs */
+@keyframes pageFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-transition-wrap {
+  animation: pageFadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Checkbox spring pop */
+@keyframes checkPop {
+  0% { transform: scale(0.82); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1.06); }
+}
+
+.check-circle.checked {
+  animation: checkPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Cozy chimney smoke rising from Snoopy's Red Doghouse */
+@keyframes chimneySmoke {
+  0% {
+    transform: translate(0, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.62;
+  }
+  80% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate(10px, -28px) scale(1.55);
+    opacity: 0;
+  }
+}
+
+.chimney-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chimneySmoke 4.6s ease-out infinite;
+}
+
+.smoke-2 {
+  animation-delay: 1.5s;
+}
+
+.smoke-3 {
+  animation-delay: 3s;
+}
+
+/* Gentle summit flag breeze flutter */
+@keyframes flagFlutter {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  50% { transform: skewY(-3.5deg) scaleX(0.94); }
+}
+
+.summit-flag-wave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: flagFlutter 3.2s ease-in-out infinite;
+}
+
+/* Warm sun glow breathing */
+@keyframes sunPulse {
+  0%, 100% { opacity: 0.86; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.sun-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sunPulse 6s ease-in-out infinite;
+}
+
+/* Tiny Woodstock-inspired sky birds gliding */
+@keyframes birdGlide {
+  0% { transform: translate(-40px, 6px); opacity: 0; }
+  12% { opacity: 0.6; }
+  50% { transform: translate(35px, -8px); opacity: 0.65; }
+  88% { opacity: 0.55; }
+  100% { transform: translate(110px, 4px); opacity: 0; }
+}
+
+.sky-birds {
+  animation: birdGlide 15s ease-in-out infinite;
+}
+
+/* Occasional shooting star in Night mode */
+@keyframes shootingStar {
+  0%, 78% { opacity: 0; transform: translate(-36px, -16px); }
+  84% { opacity: 0.95; }
+  95% { opacity: 0; transform: translate(58px, 26px); }
+  100% { opacity: 0; transform: translate(58px, 26px); }
+}
+
+.shooting-star {
+  animation: shootingStar 9s ease-out infinite;
+}
+
+/* Subtle storybook tree breeze sway */
+@keyframes treeSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+.tree-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: treeSway 6.5s ease-in-out infinite;
+}
+
+.tree-sway-alt {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: treeSway 7.4s ease-in-out infinite reverse;
+}
+
+/* Theme-reactive floating ambient particles (Hearts / Notes / Paws) */
+.ambient-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+@keyframes floatParticle {
+  0% {
+    transform: translateY(10px) translateX(0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-54px) translateX(10px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.ambient-particle {
+  position: absolute;
+  font-size: 0.88rem;
+  font-weight: 700;
+  opacity: 0;
+  animation: floatParticle 6s ease-in-out infinite;
+}
+
+/* Interactive Snoopy climber hop + comic speech bubble */
+@keyframes climberHop {
+  0%, 100% { transform: translate(-50%, -86%) scale(1); }
+  35% { transform: translate(-50%, -104%) scale(1.09) rotate(-4deg); }
+  65% { transform: translate(-50%, -88%) scale(0.97) rotate(3deg); }
+}
+
+.climber-marker {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.climber-marker.is-hopping {
+  animation: climberHop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes speechPop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.86); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.snoopy-speech-bubble {
+  position: relative;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 8px 20px rgba(48, 22, 44, 0.16);
+  margin-bottom: 6px;
+  white-space: nowrap;
+  animation: speechPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 100% Summit Celebration Confetti */
+.summit-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+
+@keyframes confettiFloat {
+  0% {
+    top: 34%;
+    opacity: 0;
+    transform: translateY(0) rotate(0deg) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    top: 4%;
+    opacity: 0;
+    transform: translateY(-18px) rotate(140deg) scale(1.25);
+  }
+}
+
+.confetti-spark {
+  position: absolute;
+  font-size: 1rem;
+  animation: confettiFloat 2.8s ease-out infinite;
+}
+
+/* ==========================================================================
+   Mobile Bottom Navigation Bar (App-like Phone Experience <= 980px)
+   ========================================================================== */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .main-canvas {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-topbar {
+    position: sticky;
+    top: 8px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom, 10px));
+    z-index: 35;
+    padding: 6px 6px;
+    border-radius: 22px;
+    background: var(--surface-strong);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 12px 32px rgba(48, 22, 44, 0.16);
+  }
+
+  .mobile-tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: 16px;
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    transition: all 0.2s ease;
+  }
+
+  .mobile-tab-icon-wrap {
+    width: 34px;
+    height: 28px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+
+  .mobile-tab-btn.active {
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  .mobile-tab-btn.active .mobile-tab-icon-wrap {
+    background: var(--accent);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+}
+
+/* ==========================================================================
+   Fine-Tuned Phone Layout Polish (<= 640px — iPhone / Android)
+   ========================================================================== */
+@media (max-width: 640px) {
+  .agenda-shell {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  .pill-input,
+  .pill-select,
+  .auth-input,
+  .cal-notes-box,
+  .soft-textarea {
+    font-size: 16px;
+  }
+
+  .glass-card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .hero-stage {
+    padding: 14px 14px 0;
+    min-height: 360px;
+    border-radius: 20px;
+  }
+
+  .hero-top-grid {
+    gap: 14px;
+  }
+
+  .hero-greeting {
+    font-size: 1.85rem;
+  }
+
+  .hero-word-row {
+    font-size: 0.88rem;
+  }
+
+  .glass-pill {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+  }
+
+  .progress-summary-card {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 14px;
+  }
+
+  .sky-selector {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .companion-selector {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .companion-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 4px 8px 4px 4px;
+    font-size: 0.78rem;
+  }
+
+  .mountain-scene-layer {
+    width: calc(100% + 28px);
+    margin-left: -14px;
+    margin-top: 6px;
+    height: 225px;
+  }
+
+  .climber-sprite {
+    width: 56px;
+    height: 56px;
+  }
+
+  .climber-pct-bubble {
+    font-size: 0.7rem;
+    padding: 2px 9px;
+  }
+
+  .snoopy-speech-bubble {
+    font-size: 0.68rem;
+    padding: 4px 9px;
+  }
+
+  .scene-friend-left {
+    width: 42px;
+    height: 42px;
+    left: 10%;
+    bottom: 10px;
+  }
+
+  .scene-friend-right {
+    width: 42px;
+    height: 42px;
+    right: 6%;
+    bottom: 10px;
+  }
+
+  /* Clean stacked inline forms on narrow phone screens */
+  .inline-form {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .inline-form .pill-input {
+    flex: 1 1 100%;
+  }
+
+  .inline-form .pill-select {
+    flex: 1 1 auto;
+  }
+
+  .inline-form .btn-primary {
+    flex: 1 1 auto;
+  }
+
+  /* Reset banner tidy on phones */
+  .reset-banner {
+    gap: 12px;
+  }
+
+  .reset-banner .btn-primary {
+    width: 100%;
+  }
+
+  /* Calendar crisp 7-column fit on 390px screens */
+  .cal-toolbar {
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .cal-select {
+    padding: 6px 10px;
+    font-size: 0.88rem;
+  }
+
+  .cal-grid {
+    gap: 4px;
+  }
+
+  .cal-cell {
+    padding: 5px 4px;
+    border-radius: 10px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .cal-cell strong {
+    font-size: 0.76rem !important;
+  }
+
+  .cal-dot {
+    width: 4.5px;
+    height: 4.5px;
+  }
+
+  /* Page header compact on phone */
+  .page-header {
+    padding: 4px 2px 0;
+  }
+
+  .page-header h1 {
+    font-size: 1.55rem;
+  }
+
+  .page-header-sprite {
+    width: 58px;
+    height: 58px;
+  }
+
+  /* AuthScreen ultra-clean on mobile */
+  .auth-topbar {
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .auth-topbar-controls {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .auth-topbar .sky-selector,
+  .auth-topbar .companion-selector {
+    width: auto;
+  }
+
+  .auth-glass-card {
+    border-radius: 24px;
+  }
+
+  .auth-heading h1 {
+    font-size: 1.5rem;
+  }
+
+  /* Reminder Toast centered cleanly on mobile */
+  .reminder-toast-stack {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Full-sky Night stars overlay for AuthScreen (mobile + desktop) */
+.auth-night-sky-stars {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.auth-sky-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff8dc;
+  box-shadow: 0 0 8px rgba(255, 246, 200, 0.85);
+}
+
+/* Respect accessibility reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
 

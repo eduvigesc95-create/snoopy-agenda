@@ -13,6 +13,7 @@ import { getActiveSession, clearSession, subscribeAuthSession } from './store/au
 import { useReminders } from './hooks/useReminders';
 import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
+import MobileBottomNav from './components/MobileBottomNav';
 import TodayView from './components/TodayView';
 import SettingsModal from './components/SettingsModal';
 import ReminderToast from './components/ReminderToast';
@@ -300,143 +301,154 @@ export default function App() {
 
       {/* Active Page Canvas */}
       <main className="main-canvas">
-        {activeTab === 'today' && (
-          <TodayView
-            state={state}
-            dateKey={dateKey}
-            onChangeDateKey={setDateKey}
-            dayRecord={dayRecord}
-            streak={streak}
-            level={level}
-            resolvedSky={resolvedSky}
-            companion={companion}
-            sky={sky}
-            t={t}
-            onUpdateSettings={store.updateSettings}
-            onSetPriority={store.setPriority}
-            onTogglePriority={store.togglePriority}
-            onAddTodo={handleAddTodoWithPush}
-            onUpdateTodo={handleUpdateTodoWithPush}
-            onToggleTodo={handleToggleTodoWithPush}
-            onDeleteTodo={handleDeleteTodoWithPush}
-            onGoToReset={() => setActiveTab('reset')}
-            onGoToCalendar={() => setActiveTab('calendar')}
-            onOpenSettings={() => setSettingsOpen(true)}
-            notificationPermission={reminders.permission}
-            isIosInstallNeeded={reminders.isIosInstallNeeded}
-            notificationStatus={reminders.statusMessage}
-            pushReady={reminders.pushReady}
-            vapidConfigured={reminders.vapidConfigured}
-            scheduledReady={reminders.scheduledReady}
-            bgTestPending={reminders.bgTestPending}
-            onRequestNotificationPermission={reminders.requestPermission}
-            onTestReminder={reminders.triggerTestReminder}
-            onTestClosedApp={reminders.triggerClosedAppTest}
-          />
-        )}
+        <div key={activeTab} className="page-transition-wrap">
+          {activeTab === 'today' && (
+            <TodayView
+              state={state}
+              dateKey={dateKey}
+              onChangeDateKey={setDateKey}
+              dayRecord={dayRecord}
+              streak={streak}
+              level={level}
+              resolvedSky={resolvedSky}
+              companion={companion}
+              sky={sky}
+              t={t}
+              onUpdateSettings={store.updateSettings}
+              onSetPriority={store.setPriority}
+              onTogglePriority={store.togglePriority}
+              onAddTodo={handleAddTodoWithPush}
+              onUpdateTodo={handleUpdateTodoWithPush}
+              onToggleTodo={handleToggleTodoWithPush}
+              onDeleteTodo={handleDeleteTodoWithPush}
+              onGoToReset={() => setActiveTab('reset')}
+              onGoToCalendar={() => setActiveTab('calendar')}
+              onOpenSettings={() => setSettingsOpen(true)}
+              notificationPermission={reminders.permission}
+              isIosInstallNeeded={reminders.isIosInstallNeeded}
+              notificationStatus={reminders.statusMessage}
+              pushReady={reminders.pushReady}
+              vapidConfigured={reminders.vapidConfigured}
+              scheduledReady={reminders.scheduledReady}
+              bgTestPending={reminders.bgTestPending}
+              onRequestNotificationPermission={reminders.requestPermission}
+              onTestReminder={reminders.triggerTestReminder}
+              onTestClosedApp={reminders.triggerClosedAppTest}
+            />
+          )}
 
-        {activeTab === 'journey' && (
-          <JourneyView
-            state={state}
-            todayKey={todayKey}
-            streak={streak}
-            level={level}
-            t={t}
-          />
-        )}
+          {activeTab === 'journey' && (
+            <JourneyView
+              state={state}
+              todayKey={todayKey}
+              streak={streak}
+              level={level}
+              t={t}
+            />
+          )}
 
-        {activeTab === 'goals' && (
-          <GoalsView
-            state={state}
-            t={t}
-            onAddGoal={store.addGoal}
-            onUpdateGoalProgress={store.updateGoalProgress}
-            onDeleteGoal={store.deleteGoal}
-          />
-        )}
+          {activeTab === 'goals' && (
+            <GoalsView
+              state={state}
+              t={t}
+              onAddGoal={store.addGoal}
+              onUpdateGoalProgress={store.updateGoalProgress}
+              onDeleteGoal={store.deleteGoal}
+            />
+          )}
 
-        {activeTab === 'content' && (
-          <ContentView
-            state={state}
-            t={t}
-            onAddContent={store.addContent}
-            onCycleStatus={store.cycleContentStatus}
-            onDeleteContent={store.deleteContent}
-          />
-        )}
+          {activeTab === 'content' && (
+            <ContentView
+              state={state}
+              t={t}
+              onAddContent={store.addContent}
+              onCycleStatus={store.cycleContentStatus}
+              onDeleteContent={store.deleteContent}
+            />
+          )}
 
-        {activeTab === 'money' && (
-          <MoneyView
-            state={state}
-            dateKey={dateKey}
-            t={t}
-            onAddTransaction={store.addTransaction}
-            onDeleteTransaction={store.deleteTransaction}
-          />
-        )}
+          {activeTab === 'money' && (
+            <MoneyView
+              state={state}
+              dateKey={dateKey}
+              t={t}
+              onAddTransaction={store.addTransaction}
+              onDeleteTransaction={store.deleteTransaction}
+            />
+          )}
 
-        {activeTab === 'health' && (
-          <HealthView
-            state={state}
-            dateKey={dateKey}
-            dayRecord={dayRecord}
-            t={t}
-            onUpdateDay={store.updateDay}
-            onToggleHabit={store.toggleHabit}
-            onAddHabit={store.addHabit}
-            onDeleteHabit={store.deleteHabit}
-          />
-        )}
+          {activeTab === 'health' && (
+            <HealthView
+              state={state}
+              dateKey={dateKey}
+              dayRecord={dayRecord}
+              t={t}
+              onUpdateDay={store.updateDay}
+              onToggleHabit={store.toggleHabit}
+              onAddHabit={store.addHabit}
+              onDeleteHabit={store.deleteHabit}
+            />
+          )}
 
-        {activeTab === 'reset' && (
-          <ResetView
-            state={state}
-            dateKey={dateKey}
-            t={t}
-            onUpdateReset={store.updateReset}
-          />
-        )}
+          {activeTab === 'reset' && (
+            <ResetView
+              state={state}
+              dateKey={dateKey}
+              t={t}
+              onUpdateReset={store.updateReset}
+            />
+          )}
 
-        {activeTab === 'calendar' && (
-          <CalendarView
-            state={state}
-            dateKey={dateKey}
-            todayKey={todayKey}
-            t={t}
-            onOpenDayInToday={handleOpenDayInToday}
-            onAddTodo={handleAddTodoWithPush}
-            onToggleTodo={handleToggleTodoWithPush}
-            onDeleteTodo={handleDeleteTodoWithPush}
-            notificationPermission={reminders.permission}
-            isIosInstallNeeded={reminders.isIosInstallNeeded}
-            notificationStatus={reminders.statusMessage}
-            pushReady={reminders.pushReady}
-            vapidConfigured={reminders.vapidConfigured}
-            scheduledReady={reminders.scheduledReady}
-            bgTestPending={reminders.bgTestPending}
-            onRequestNotificationPermission={reminders.requestPermission}
-            onTestReminder={reminders.triggerTestReminder}
-            onTestClosedApp={reminders.triggerClosedAppTest}
-          />
-        )}
+          {activeTab === 'calendar' && (
+            <CalendarView
+              state={state}
+              dateKey={dateKey}
+              todayKey={todayKey}
+              t={t}
+              onOpenDayInToday={handleOpenDayInToday}
+              onAddTodo={handleAddTodoWithPush}
+              onToggleTodo={handleToggleTodoWithPush}
+              onDeleteTodo={handleDeleteTodoWithPush}
+              notificationPermission={reminders.permission}
+              isIosInstallNeeded={reminders.isIosInstallNeeded}
+              notificationStatus={reminders.statusMessage}
+              pushReady={reminders.pushReady}
+              vapidConfigured={reminders.vapidConfigured}
+              scheduledReady={reminders.scheduledReady}
+              bgTestPending={reminders.bgTestPending}
+              onRequestNotificationPermission={reminders.requestPermission}
+              onTestReminder={reminders.triggerTestReminder}
+              onTestClosedApp={reminders.triggerClosedAppTest}
+            />
+          )}
 
-        {activeTab === 'year' && (
-          <YearView
-            state={state}
-            t={t}
-            onOpenDayInToday={handleOpenDayInToday}
-          />
-        )}
+          {activeTab === 'year' && (
+            <YearView
+              state={state}
+              t={t}
+              onOpenDayInToday={handleOpenDayInToday}
+            />
+          )}
 
-        {activeTab === 'vision' && (
-          <VisionView
-            state={state}
-            t={t}
-            onAddVision={store.addVisionItem}
-            onDeleteVision={store.deleteVisionItem}
-          />
-        )}
+          {activeTab === 'vision' && (
+            <VisionView
+              state={state}
+              t={t}
+              onAddVision={store.addVisionItem}
+              onDeleteVision={store.deleteVisionItem}
+            />
+          )}
+        </div>
       </main>
+
+      {/* Fixed Mobile Bottom Tab Bar (phones & tablets <= 980px) */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onOpenMore={() => setMobileMenuOpen(true)}
+        t={t}
+        lang={state.lang}
+      />
 
       <ReminderToast
         toasts={reminders.activeToasts}

@@ -1,5 +1,6 @@
+import { useState, useEffect, useRef } from 'react';
+
 // Coordinates along the scenic winding dotted trail (percentages of container width & height)
-// 0% starts at base camp; 100% reaches the snow-capped mountain summit!
 const TRAIL_WAYPOINTS = [
   { pct: 0, x: 35.5, y: 88 },
   { pct: 15, x: 47.0, y: 87 },
@@ -10,6 +11,23 @@ const TRAIL_WAYPOINTS = [
   { pct: 90, x: 51.0, y: 34 },
   { pct: 100, x: 47.5, y: 24 },
 ];
+
+const SNOOPY_QUOTES = {
+  es: [
+    '¡Un pasito a la vez! 🐾',
+    '¡Tú puedes hoy! ✨',
+    '¡Hora de un cafecito! ☕',
+    'Snoopy confía en ti ♥',
+    '¡Cada paso cuenta! 🏔️',
+  ],
+  en: [
+    'One paw at a time! 🐾',
+    'You got this today! ✨',
+    'Time for a cozy coffee! ☕',
+    'Snoopy believes in you ♥',
+    'Every step counts! 🏔️',
+  ],
+};
 
 function interpolateTrail(progressPct) {
   const clamped = Math.max(0, Math.min(100, progressPct));
@@ -27,16 +45,81 @@ function interpolateTrail(progressPct) {
   return TRAIL_WAYPOINTS[TRAIL_WAYPOINTS.length - 1];
 }
 
-export default function MountainScene({ progressPct, companion, sky }) {
+export default function MountainScene({ progressPct, companion, sky, lang = 'es' }) {
   const pos = interpolateTrail(progressPct);
   const { palette } = companion;
 
+  const [hopAnim, setHopAnim] = useState(false);
+  const [speechText, setSpeechText] = useState('');
+  const prevPctRef = useRef(progressPct);
+  const quoteIdxRef = useRef(0);
+  const speechTimerRef = useRef(null);
+
+  // Trigger joyful Snoopy hop whenever daily progress climbs!
+  useEffect(() => {
+    if (progressPct > prevPctRef.current) {
+      setHopAnim(true);
+      const t = setTimeout(() => setHopAnim(false), 680);
+      if (progressPct === 100) {
+        setSpeechText(lang === 'es' ? '¡Cima alcanzada! 🎉' : 'Summit reached! 🎉');
+        clearTimeout(speechTimerRef.current);
+        speechTimerRef.current = setTimeout(() => setSpeechText(''), 4200);
+      }
+      prevPctRef.current = progressPct;
+      return () => clearTimeout(t);
+    }
+    prevPctRef.current = progressPct;
+    return undefined;
+  }, [progressPct, lang]);
+
+  useEffect(() => () => clearTimeout(speechTimerRef.current), []);
+
+  const handleTapSnoopy = () => {
+    const pool = SNOOPY_QUOTES[lang] || SNOOPY_QUOTES.es;
+    const msg =
+      progressPct === 100
+        ? lang === 'es'
+          ? '¡Lo lograste hoy! 🎉🐾'
+          : 'You did it today! 🎉🐾'
+        : pool[quoteIdxRef.current % pool.length];
+    quoteIdxRef.current += 1;
+    setSpeechText(msg);
+    setHopAnim(false);
+    requestAnimationFrame(() => setHopAnim(true));
+    setTimeout(() => setHopAnim(false), 680);
+    clearTimeout(speechTimerRef.current);
+    speechTimerRef.current = setTimeout(() => setSpeechText(''), 3000);
+  };
+
+  // Theme-specific floating Snoopy ambient particles
+  const ambientParticles =
+    companion.id === 'amor'
+      ? [
+          { symbol: '♥', left: '22%', bottom: '28%', delay: '0s', dur: '5.6s' },
+          { symbol: '♥', left: '78%', bottom: '32%', delay: '1.8s', dur: '6.2s' },
+          { symbol: '✦', left: '44%', bottom: '58%', delay: '3.1s', dur: '5.8s' },
+          { symbol: '♥', left: '62%', bottom: '24%', delay: '2.4s', dur: '6.6s' },
+        ]
+      : companion.id === 'musica'
+        ? [
+            { symbol: '♪', left: '23%', bottom: '28%', delay: '0s', dur: '5.2s' },
+            { symbol: '♫', left: '79%', bottom: '34%', delay: '1.4s', dur: '6.0s' },
+            { symbol: '♪', left: '48%', bottom: '56%', delay: '2.7s', dur: '5.5s' },
+            { symbol: '✦', left: '64%', bottom: '26%', delay: '3.5s', dur: '6.4s' },
+          ]
+        : [
+            { symbol: '🐾', left: '23%', bottom: '26%', delay: '0.2s', dur: '6.2s' },
+            { symbol: '✦', left: '77%', bottom: '34%', delay: '1.6s', dur: '5.8s' },
+            { symbol: '✦', left: '42%', bottom: '58%', delay: '2.9s', dur: '6.4s' },
+          ];
+
   return (
-    <div className="mountain-scene-layer" aria-hidden="true">
+    <div className="mountain-scene-layer">
       <svg
         className="mountain-svg"
         viewBox="0 0 1000 320"
-        preserveAspectRatio="none"
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
       >
         <defs>
           <radialGradient id="sunGlowGrad" cx="50%" cy="50%" r="50%">
@@ -50,35 +133,55 @@ export default function MountainScene({ progressPct, companion, sky }) {
           </linearGradient>
         </defs>
 
-        {/* Stars during Night Mode */}
+        {/* Stars + Shooting Star during Night Mode */}
         {sky.stars && (
-          <g fill="#FFF7D6">
-            {[
-              [80, 42, 2.2], [150, 74, 1.6], [260, 35, 2.4], [380, 60, 1.8],
-              [570, 38, 2.2], [650, 68, 1.6], [760, 42, 2.1], [890, 58, 2.5],
-              [930, 92, 1.5], [190, 110, 1.4], [610, 98, 1.7], [835, 86, 1.9],
-            ].map(([cx, cy, r], idx) => (
-              <circle
-                key={idx}
-                cx={cx}
-                cy={cy}
-                r={r}
-                className="star-twinkle"
-                style={{ animationDelay: `${(idx % 5) * 0.6}s` }}
-              />
-            ))}
+          <g>
+            <g fill="#FFF7D6">
+              {[
+                [80, 42, 2.2], [150, 74, 1.6], [260, 35, 2.4], [380, 60, 1.8],
+                [570, 38, 2.2], [650, 68, 1.6], [760, 42, 2.1], [890, 58, 2.5],
+                [930, 92, 1.5], [190, 110, 1.4], [610, 98, 1.7], [835, 86, 1.9],
+              ].map(([cx, cy, r], idx) => (
+                <circle
+                  key={idx}
+                  cx={cx}
+                  cy={cy}
+                  r={r}
+                  className="star-twinkle"
+                  style={{ animationDelay: `${(idx % 5) * 0.6}s` }}
+                />
+              ))}
+            </g>
+            <line
+              x1="640"
+              y1="26"
+              x2="702"
+              y2="54"
+              stroke="#FFF9DF"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="shooting-star"
+            />
           </g>
         )}
 
-        {/* Glowing Sun or Crescent Moon */}
-        <circle cx="245" cy="140" r="64" fill="url(#sunGlowGrad)" />
+        {/* Glowing Sun (with gentle pulse) or Real Crescent Moon */}
+        <circle cx="245" cy="140" r="68" fill="url(#sunGlowGrad)" className="sun-pulse" />
         {sky.stars ? (
-          <g>
-            <circle cx="245" cy="140" r="24" fill={sky.sunColor} />
-            <circle cx="255" cy="133" r="20" fill={sky.bgMid} />
-          </g>
+          <path
+            d="M 251 116 A 24 24 0 1 0 268 154 A 19 19 0 1 1 251 116 Z"
+            fill={sky.sunColor}
+          />
         ) : (
-          <circle cx="245" cy="140" r="28" fill={sky.sunColor} opacity="0.95" />
+          <circle cx="245" cy="140" r="28" fill={sky.sunColor} opacity="0.96" />
+        )}
+
+        {/* Gliding Tiny Woodstock-inspired Sky Birds (Day / Dawn / Sunset) */}
+        {!sky.stars && (
+          <g className="sky-birds" fill="none" stroke={palette.flagStroke} strokeWidth="1.8" strokeLinecap="round" opacity="0.55">
+            <path d="M352 72 q5 -6 10 0 q5 -6 10 0" />
+            <path d="M380 86 q4 -5 8 0 q4 -5 8 0" />
+          </g>
         )}
 
         {/* Soft Drifting Clouds */}
@@ -91,15 +194,12 @@ export default function MountainScene({ progressPct, companion, sky }) {
         </g>
 
         {/* Distant Side Mountains */}
-        {/* Far Left Mountain */}
         <polygon points="-20,275 110,125 225,275" fill={sky.mtSide} />
         <polygon points="110,125 142,275 225,275" fill={sky.mtSideShade} />
 
-        {/* Back Right Mountain */}
         <polygon points="590,275 730,122 865,275" fill={sky.mtBack} />
         <polygon points="730,122 768,275 865,275" fill={sky.mtBackShade} />
 
-        {/* Far Right Mountain */}
         <polygon points="775,275 935,98 1060,275" fill={sky.mtSide} />
         <polygon points="935,98 965,275 1060,275" fill={sky.mtSideShade} />
 
@@ -113,10 +213,18 @@ export default function MountainScene({ progressPct, companion, sky }) {
           fill={sky.snow}
         />
 
-        {/* Summit Flag Pole */}
-        <line x1="475" y1="54" x2="475" y2="10" stroke={palette.flagStroke} strokeWidth="2.8" strokeLinecap="round" />
-        <polygon points="476,14 510,23 476,33" fill={palette.flagFill} stroke={palette.flagStroke} strokeWidth="1.6" />
-        <circle cx="475" cy="9" r="3.5" fill="#F5BE4F" />
+        {/* Animated Fluttering Summit Flag */}
+        <g>
+          <line x1="475" y1="54" x2="475" y2="10" stroke={palette.flagStroke} strokeWidth="2.8" strokeLinecap="round" />
+          <polygon
+            points="476,14 510,23 476,33"
+            fill={progressPct === 100 ? palette.accent : palette.flagFill}
+            stroke={palette.flagStroke}
+            strokeWidth="1.6"
+            className="summit-flag-wave"
+          />
+          <circle cx="475" cy="9" r="3.5" fill="#F5BE4F" />
+        </g>
 
         {/* Soft Rolling Meadow Ground */}
         <rect x="0" y="264" width="1000" height="60" fill="url(#groundGrad)" />
@@ -150,26 +258,26 @@ export default function MountainScene({ progressPct, companion, sky }) {
         ))}
 
         {/* Cute Storybook Trees — Left */}
-        <g transform="translate(55, 224)">
+        <g transform="translate(55, 224)" className="tree-sway">
           <rect x="13" y="30" width="4" height="18" rx="2" fill="#8C6D68" />
           <circle cx="15" cy="22" r="14" fill={sky.tree1} />
           <circle cx="10" cy="18" r="6" fill="rgba(255,255,255,0.22)" />
         </g>
-        <g transform="translate(105, 232)">
+        <g transform="translate(105, 232)" className="tree-sway-alt">
           <rect x="10" y="24" width="3.5" height="14" rx="2" fill="#8C6D68" />
           <circle cx="12" cy="18" r="11" fill={sky.tree2} />
         </g>
-        <g transform="translate(142, 228)">
+        <g transform="translate(142, 228)" className="tree-sway">
           <rect x="12" y="26" width="3.5" height="16" rx="2" fill="#8C6D68" />
           <circle cx="14" cy="19" r="12" fill={sky.tree1} />
         </g>
 
         {/* Cute Storybook Trees — Right */}
-        <g transform="translate(612, 226)">
+        <g transform="translate(585, 228)" className="tree-sway-alt">
           <rect x="11" y="28" width="4" height="16" rx="2" fill="#8C6D68" />
           <circle cx="13" cy="20" r="13" fill={sky.tree2} />
         </g>
-        <g transform="translate(652, 220)">
+        <g transform="translate(778, 220)" className="tree-sway">
           <rect x="13" y="32" width="4" height="18" rx="2" fill="#8C6D68" />
           <circle cx="15" cy="22" r="15" fill={sky.tree1} />
           <circle cx="10" cy="17" r="6" fill="rgba(255,255,255,0.2)" />
@@ -183,8 +291,12 @@ export default function MountainScene({ progressPct, companion, sky }) {
           <line x1="28" y1="2" x2="28" y2="-4" stroke={palette.flagStroke} strokeWidth="2" />
         </g>
 
-        {/* Snoopy's Iconic Red Doghouse (Right Side) */}
-        <g transform="translate(722, 206)">
+        {/* Snoopy's Iconic Red Doghouse + Cozy Rising Chimney Smoke */}
+        <g transform="translate(642, 206)">
+          {/* Soft rising smoke puffs */}
+          <circle cx="69" cy="-4" r="5" fill="#FFFFFF" opacity="0.55" className="chimney-smoke smoke-1" />
+          <circle cx="72" cy="-14" r="6.5" fill="#FFFFFF" opacity="0.4" className="chimney-smoke smoke-2" />
+          <circle cx="68" cy="-24" r="8" fill="#FFFFFF" opacity="0.28" className="chimney-smoke smoke-3" />
           {/* Chimney */}
           <rect x="64" y="4" width="11" height="22" rx="2" fill={palette.doghouseRoofShade} />
           {/* Walls */}
@@ -217,6 +329,46 @@ export default function MountainScene({ progressPct, companion, sky }) {
         </g>
       </svg>
 
+      {/* Theme-Reactive Floating Snoopy Particles (Hearts / Notes / Paws) */}
+      <div className="ambient-particles" aria-hidden="true">
+        {ambientParticles.map((p, idx) => (
+          <span
+            key={idx}
+            className="ambient-particle"
+            style={{
+              left: p.left,
+              bottom: p.bottom,
+              animationDelay: p.delay,
+              animationDuration: p.dur,
+              color: palette.accent,
+            }}
+          >
+            {p.symbol}
+          </span>
+        ))}
+      </div>
+
+      {/* 100% Summit Confetti Celebration */}
+      {progressPct === 100 && (
+        <div className="summit-confetti" aria-hidden="true">
+          {[
+            { ch: '✦', left: '38%', delay: '0s', color: '#F5BE4F' },
+            { ch: '♥', left: '44%', delay: '0.4s', color: palette.accent },
+            { ch: '★', left: '50%', delay: '0.2s', color: '#F5BE4F' },
+            { ch: '♥', left: '56%', delay: '0.7s', color: palette.accent },
+            { ch: '✦', left: '61%', delay: '0.5s', color: '#7DD3FC' },
+          ].map((c, idx) => (
+            <span
+              key={idx}
+              className="confetti-spark"
+              style={{ left: c.left, animationDelay: c.delay, color: c.color }}
+            >
+              {c.ch}
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Companion Snoopy cheering at base camp */}
       <img
         src={companion.companionLeft}
@@ -231,21 +383,26 @@ export default function MountainScene({ progressPct, companion, sky }) {
         className="scene-friend scene-friend-right"
       />
 
-      {/* Active Snoopy climbing along the mountain trail! */}
-      <div
-        className="climber-marker"
+      {/* Active Interactive Snoopy climbing along the mountain trail! */}
+      <button
+        type="button"
+        className={`climber-marker ${hopAnim ? 'is-hopping' : ''}`}
         style={{
           left: `${pos.x}%`,
           top: `${pos.y}%`,
         }}
+        onClick={handleTapSnoopy}
+        aria-label={lang === 'es' ? 'Saludar a Snoopy' : 'Say hi to Snoopy'}
+        title={lang === 'es' ? 'Toca a Snoopy 🐾' : 'Tap Snoopy 🐾'}
       >
-        <div className="climber-pct-bubble">{progressPct}%</div>
+        {speechText && <span className="snoopy-speech-bubble">{speechText}</span>}
+        <span className="climber-pct-bubble">{progressPct}%</span>
         <img
           src={companion.sprite}
           alt="Snoopy progreso diario"
           className="climber-sprite"
         />
-      </div>
+      </button>
     </div>
   );
 }

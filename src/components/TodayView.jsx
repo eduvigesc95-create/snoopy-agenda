@@ -349,6 +349,7 @@ export default function TodayView({
           progressPct={progress.pct}
           companion={companion}
           sky={sky}
+          lang={state.lang}
         />
       </section>
 

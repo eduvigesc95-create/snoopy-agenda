@@ -173,15 +173,33 @@ export default function AuthScreen({
             </g>
           )}
 
-          {/* Sun or Crescent Moon */}
-          <circle cx="290" cy="170" r="82" fill="url(#authSunGlow)" />
+          {/* Sun or Real Crescent Moon */}
+          <circle cx="290" cy="170" r="82" fill="url(#authSunGlow)" className="sun-pulse" />
           {sky.stars ? (
             <g>
-              <circle cx="290" cy="170" r="30" fill={sky.sunColor} />
-              <circle cx="303" cy="161" r="25" fill={sky.bgMid} />
+              <path
+                d="M 298 140 A 30 30 0 1 0 319 187 A 24 24 0 1 1 298 140 Z"
+                fill={sky.sunColor}
+              />
+              <line
+                x1="720"
+                y1="38"
+                x2="790"
+                y2="70"
+                stroke="#FFF9DF"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                className="shooting-star"
+              />
             </g>
           ) : (
-            <circle cx="290" cy="170" r="36" fill={sky.sunColor} opacity="0.96" />
+            <g>
+              <circle cx="290" cy="170" r="36" fill={sky.sunColor} opacity="0.96" />
+              <g className="sky-birds" fill="none" stroke={palette.flagStroke} strokeWidth="2" strokeLinecap="round" opacity="0.5">
+                <path d="M440 120 q6 -7 12 0 q6 -7 12 0" />
+                <path d="M472 136 q5 -6 10 0 q5 -6 10 0" />
+              </g>
+            </g>
           )}
 
           {/* Drifting Clouds */}
@@ -212,18 +230,24 @@ export default function AuthScreen({
           />
           {/* Summit Flag */}
           <line x1="720" y1="128" x2="720" y2="74" stroke={palette.flagStroke} strokeWidth="3.2" strokeLinecap="round" />
-          <polygon points="721,78 764,90 721,102" fill={palette.flagFill} stroke={palette.flagStroke} strokeWidth="1.8" />
+          <polygon
+            points="721,78 764,90 721,102"
+            fill={palette.flagFill}
+            stroke={palette.flagStroke}
+            strokeWidth="1.8"
+            className="summit-flag-wave"
+          />
           <circle cx="720" cy="73" r="4" fill="#F5BE4F" />
 
           {/* Meadow Ground */}
           <rect x="0" y="440" width="1440" height="85" fill="url(#authGroundGrad)" />
 
           {/* Trees Left */}
-          <g transform="translate(88, 388)">
+          <g transform="translate(88, 388)" className="tree-sway">
             <rect x="16" y="36" width="5" height="22" rx="2" fill="#8C6D68" />
             <circle cx="18" cy="26" r="18" fill={sky.tree1} />
           </g>
-          <g transform="translate(154, 400)">
+          <g transform="translate(154, 400)" className="tree-sway-alt">
             <rect x="13" y="30" width="4" height="16" rx="2" fill="#8C6D68" />
             <circle cx="15" cy="22" r="14" fill={sky.tree2} />
           </g>
@@ -236,13 +260,16 @@ export default function AuthScreen({
           </g>
 
           {/* Trees Right */}
-          <g transform="translate(970, 392)">
+          <g transform="translate(970, 392)" className="tree-sway">
             <rect x="14" y="34" width="4.5" height="20" rx="2" fill="#8C6D68" />
             <circle cx="16" cy="24" r="16" fill={sky.tree2} />
           </g>
 
-          {/* Snoopy's Red Doghouse Right */}
+          {/* Snoopy's Red Doghouse Right + Cozy Chimney Smoke */}
           <g transform="translate(1075, 368)">
+            <circle cx="83" cy="-4" r="6" fill="#FFFFFF" opacity="0.55" className="chimney-smoke smoke-1" />
+            <circle cx="87" cy="-16" r="8" fill="#FFFFFF" opacity="0.4" className="chimney-smoke smoke-2" />
+            <circle cx="82" cy="-28" r="9.5" fill="#FFFFFF" opacity="0.28" className="chimney-smoke smoke-3" />
             <rect x="76" y="6" width="14" height="26" rx="2" fill={palette.doghouseRoofShade} />
             <rect x="12" y="42" width="102" height="54" rx="5" fill={palette.doghouseWall} stroke={palette.doghouseRoofShade} strokeWidth="1.8" />
             <polygon points="2,46 63,2 124,46" fill={palette.doghouseRoof} />
@@ -256,6 +283,34 @@ export default function AuthScreen({
             <line x1="89" y1="66.5" x2="106" y2="66.5" stroke={palette.doghouseRoofShade} strokeWidth="1.1" />
           </g>
         </svg>
+
+        {/* Full-screen subtle twinkling stars on Night mode (visible on both mobile & desktop) */}
+        {sky.stars && (
+          <div className="auth-night-sky-stars" aria-hidden="true">
+            {[
+              { left: '12%', top: '12%', size: 4, delay: '0s' },
+              { left: '28%', top: '8%', size: 3, delay: '0.8s' },
+              { left: '46%', top: '15%', size: 3.5, delay: '1.5s' },
+              { left: '68%', top: '10%', size: 4, delay: '0.4s' },
+              { left: '84%', top: '16%', size: 3, delay: '1.1s' },
+              { left: '18%', top: '26%', size: 2.5, delay: '2.1s' },
+              { left: '78%', top: '28%', size: 3.5, delay: '1.7s' },
+              { left: '54%', top: '6%', size: 3, delay: '2.4s' },
+            ].map((st, idx) => (
+              <span
+                key={idx}
+                className="star-twinkle auth-sky-star"
+                style={{
+                  left: st.left,
+                  top: st.top,
+                  width: st.size,
+                  height: st.size,
+                  animationDelay: st.delay,
+                }}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Snoopy Friends hanging out in the valley */}
         <img src={companion.companionLeft} alt="" className="auth-valley-friend auth-valley-left" />
