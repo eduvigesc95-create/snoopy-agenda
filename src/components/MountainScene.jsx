@@ -8,8 +8,8 @@ const TRAIL_WAYPOINTS = [
   { pct: 45, x: 42.5, y: 69 },
   { pct: 60, x: 37.5, y: 56 },
   { pct: 75, x: 49.5, y: 46 },
-  { pct: 90, x: 51.0, y: 34 },
-  { pct: 100, x: 47.5, y: 24 },
+  { pct: 90, x: 51.0, y: 36 },
+  { pct: 100, x: 47.5, y: 28 },
 ];
 
 const SNOOPY_QUOTES = {

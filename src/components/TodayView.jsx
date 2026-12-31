@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -20,7 +20,7 @@ import {
   CalendarCheck,
 } from 'lucide-react';
 import MountainScene from './MountainScene';
-import { COMPANIONS } from '../data/themes';
+import { COMPANIONS, getGreetingPeriod } from '../data/themes';
 import { SPRITES } from '../assets/sprites';
 import { downloadPhoneCalendarAlarm } from '../utils/calendarExport';
 import {
@@ -44,7 +44,6 @@ export default function TodayView({
   dayRecord,
   streak,
   level,
-  resolvedSky,
   companion,
   sky,
   t,
@@ -144,7 +143,22 @@ export default function TodayView({
     setQuickReminder(false);
   };
 
-  const greetingText = t.greetings[resolvedSky] || t.greetings.day;
+  const [greetingPeriod, setGreetingPeriod] = useState(() => getGreetingPeriod());
+
+  useEffect(() => {
+    const syncGreeting = () => setGreetingPeriod(getGreetingPeriod());
+    const interval = setInterval(syncGreeting, 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncGreeting();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  const greetingText = t.greetings[greetingPeriod] || t.greetings.morning;
 
   // Sort checklist items: timed items chronologically first, then untimed
   const sortedTodos = [...dayRecord.todos].sort((a, b) => {

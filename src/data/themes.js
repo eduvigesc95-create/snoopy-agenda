@@ -346,3 +346,11 @@ export function resolveSkyMode(mode) {
   if (h >= 17 && h < 20) return 'sunset';
   return 'night';
 }
+
+export function getGreetingPeriod(date = new Date()) {
+  const h = date.getHours();
+  if (h >= 5 && h < 12) return 'morning';
+  if (h >= 12 && h < 19) return 'afternoon';
+  return 'night';
+}
+
