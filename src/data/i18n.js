@@ -4,7 +4,7 @@ export const TRANSLATIONS = {
       today: 'Hoy',
       journey: 'Recorrido',
       goals: 'Metas',
-      content: 'Contenido',
+      summary: 'Resumen',
       money: 'Dinero',
       health: 'Salud',
       reset: 'Ciclo',
@@ -124,11 +124,9 @@ export const TRANSLATIONS = {
         category: 'Categoría',
         addBtn: 'Agregar meta',
       },
-      content: {
-        title: 'Contenido y Creatividad',
-        sub: 'Libros, series, ideas, posts o proyectos que disfrutas.',
-        addPlaceholder: 'Título (libro, serie, idea, video)...',
-        addBtn: 'Guardar',
+      summary: {
+        title: 'Resumen General',
+        sub: 'Vista diaria, semanal y mensual de tu Dinero, Salud y Calendario en un solo lugar.',
       },
       money: {
         title: 'Finanzas Personales',
@@ -196,7 +194,7 @@ export const TRANSLATIONS = {
       today: 'Today',
       journey: 'Journey',
       goals: 'Goals',
-      content: 'Content',
+      summary: 'Summary',
       money: 'Money',
       health: 'Health',
       reset: 'Cycle',
@@ -316,11 +314,9 @@ export const TRANSLATIONS = {
         category: 'Category',
         addBtn: 'Add goal',
       },
-      content: {
-        title: 'Content & Ideas',
-        sub: 'Books, shows, posts, and creative inspirations.',
-        addPlaceholder: 'Title (book, movie, idea, video)...',
-        addBtn: 'Save',
+      summary: {
+        title: 'Overview Summary',
+        sub: 'Daily, weekly, and monthly summary of your Money, Health, and Calendar in one place.',
       },
       money: {
         title: 'Money Tracker',

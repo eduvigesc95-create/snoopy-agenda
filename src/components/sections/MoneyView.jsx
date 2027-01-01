@@ -1412,16 +1412,16 @@ export default function MoneyView({
           </span>
         </div>
         <div className="pdf-table-scroll">
-          <table className="pdf-control-table">
+          <table className="pdf-control-table is-compact-summary">
             <thead>
               <tr>
-                <th>{isEs ? 'Cuenta / Moneda' : 'Account / Currency'}</th>
-                <th>{isEs ? 'Fecha Inicial' : 'Initial Date'}</th>
-                <th>{isEs ? 'Saldo Inicial' : 'Initial Balance'}</th>
-                <th>{isEs ? 'Ahorros (Protegido)' : 'Savings (Protected)'}</th>
+                <th>{isEs ? 'Cuenta' : 'Account'}</th>
+                <th>{isEs ? 'Fecha' : 'Date'}</th>
+                <th>{isEs ? 'Saldo Inicial' : 'Initial'}</th>
+                <th>{isEs ? 'Ahorros' : 'Savings'}</th>
                 <th>{isEs ? 'Gastado' : 'Spent'}</th>
-                <th>{isEs ? 'Para Gastar (Restante)' : 'Available Left'}</th>
-                <th>{isEs ? 'Total Actual' : 'Updated Total'}</th>
+                <th>{isEs ? 'Para Gastar' : 'Spend Left'}</th>
+                <th>{isEs ? 'Total Actual' : 'Total'}</th>
               </tr>
             </thead>
             <tbody>
@@ -1436,20 +1436,20 @@ export default function MoneyView({
                       </span>
                       <strong>{meta.accountName[state.lang]}</strong>
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{a.initialDate || '—'}</td>
-                    <td>
+                    <td className="pdf-col-nowrap">{a.initialDate || '—'}</td>
+                    <td className="pdf-col-nowrap">
                       <AnimatedCurrencyValue value={a.totalInitial} currency={cur} />
                     </td>
-                    <td className="pdf-col-savings">
+                    <td className="pdf-col-savings pdf-col-nowrap">
                       <AnimatedCurrencyValue value={a.currentSavings} currency={cur} />
                     </td>
-                    <td className="pdf-col-spent">
+                    <td className="pdf-col-spent pdf-col-nowrap">
                       <AnimatedCurrencyValue value={a.totalSpent} currency={cur} />
                     </td>
-                    <td className={`pdf-col-bold ${a.spendRemaining < 0 ? 'pdf-col-danger' : 'pdf-col-available'}`}>
+                    <td className={`pdf-col-bold pdf-col-nowrap ${a.spendRemaining < 0 ? 'pdf-col-danger' : 'pdf-col-available'}`}>
                       <AnimatedCurrencyValue value={a.spendRemaining} currency={cur} />
                     </td>
-                    <td className="pdf-col-bold">
+                    <td className="pdf-col-bold pdf-col-nowrap">
                       <AnimatedCurrencyValue value={a.totalUpdated} currency={cur} />
                     </td>
                   </tr>

@@ -22,8 +22,8 @@ import { SpringPage } from './components/ui/AnimateUI';
 import {
   JourneyView,
   GoalsView,
-  ContentView,
 } from './components/sections/JourneyGoalsContent';
+import SummaryView from './components/sections/SummaryView';
 import {
   MoneyView,
   HealthView,
@@ -390,13 +390,13 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'content' && (
-              <ContentView
+            {activeTab === 'summary' && (
+              <SummaryView
                 state={state}
+                todayKey={todayKey}
                 t={t}
-                onAddContent={store.addContent}
-                onCycleStatus={store.cycleContentStatus}
-                onDeleteContent={store.deleteContent}
+                onNavigateTab={setActiveTab}
+                onOpenDayInToday={handleOpenDayInToday}
               />
             )}
 
