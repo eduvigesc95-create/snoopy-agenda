@@ -14,9 +14,9 @@ export const DEFAULT_MONEY_BUDGETS = {
 };
 
 export const DEFAULT_CYCLE_ACCOUNTS = {
-  COP: { savings: 0, spendBudget: 0 },
-  USD: { savings: 0, spendBudget: 0 },
-  VES: { savings: 0, spendBudget: 0 },
+  COP: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+  USD: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+  VES: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
 };
 
 export function formatDateKey(date) {
@@ -55,9 +55,9 @@ function createDefaultMoneyPeriod() {
     startDate,
     endDate,
     accounts: {
-      COP: { savings: 0, spendBudget: 0 },
-      USD: { savings: 0, spendBudget: 0 },
-      VES: { savings: 0, spendBudget: 0 },
+      COP: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+      USD: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+      VES: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
     },
   };
 }
@@ -168,9 +168,20 @@ function sanitizeMoneyPeriod(rawPeriod) {
   const accounts = {};
   CURRENCIES.forEach((cur) => {
     const c = rawAcc[cur] && typeof rawAcc[cur] === 'object' ? rawAcc[cur] : {};
+    const hasExplicitInit = c.initialBalance !== undefined && c.initialBalance !== null;
+    const rawSavings = Math.max(0, Number(c.savings) || 0);
+    const rawSpend = Math.max(0, Number(c.spendBudget) || 0);
+    const initialBalance = hasExplicitInit
+      ? Math.max(0, Number(c.initialBalance) || 0)
+      : Number((rawSavings + rawSpend).toFixed(2));
+    const savings = Math.min(initialBalance, rawSavings);
+    const spendBudget = Math.max(0, Number((initialBalance - savings).toFixed(2)));
+    const initialDate = dateRe.test(String(c.initialDate || '')) ? c.initialDate : '';
     accounts[cur] = {
-      savings: Math.max(0, Number(c.savings) || 0),
-      spendBudget: Math.max(0, Number(c.spendBudget) || 0),
+      initialBalance,
+      initialDate,
+      savings,
+      spendBudget,
     };
   });
   return {
@@ -850,14 +861,25 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
   const updateMoneyPeriod = useCallback(
     (patch) => {
       mutateState((prev) => {
-        const current = prev.moneyPeriod || createDefaultMoneyPeriod();
-        const nextAccounts = patch.accounts
-          ? {
-              COP: { ...(current.accounts?.COP || { savings: 0, spendBudget: 0 }), ...(patch.accounts.COP || {}) },
-              USD: { ...(current.accounts?.USD || { savings: 0, spendBudget: 0 }), ...(patch.accounts.USD || {}) },
-              VES: { ...(current.accounts?.VES || { savings: 0, spendBudget: 0 }), ...(patch.accounts.VES || {}) },
-            }
-          : current.accounts;
+        const current = sanitizeMoneyPeriod(prev.moneyPeriod);
+        const nextAccounts = { ...current.accounts };
+        if (patch.accounts) {
+          CURRENCIES.forEach((cur) => {
+            if (!patch.accounts[cur]) return;
+            const prevAcc = current.accounts[cur] || DEFAULT_CYCLE_ACCOUNTS[cur];
+            const merged = { ...prevAcc, ...patch.accounts[cur] };
+            const initialBalance = Math.max(0, Number(merged.initialBalance) || 0);
+            const savings = Math.min(initialBalance, Math.max(0, Number(merged.savings) || 0));
+            const spendBudget = Math.max(0, Number((initialBalance - savings).toFixed(2)));
+            const initialDate = merged.initialDate || '';
+            nextAccounts[cur] = {
+              initialBalance,
+              initialDate,
+              savings,
+              spendBudget,
+            };
+          });
+        }
         return {
           ...prev,
           moneyPeriod: {
@@ -886,9 +908,9 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
             startDate: safeStart,
             endDate: safeEnd,
             accounts: {
-              COP: { savings: 0, spendBudget: 0 },
-              USD: { savings: 0, spendBudget: 0 },
-              VES: { savings: 0, spendBudget: 0 },
+              COP: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+              USD: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+              VES: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
             },
           },
         };

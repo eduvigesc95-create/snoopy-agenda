@@ -16,6 +16,9 @@ import {
   RotateCcw,
   SlidersHorizontal,
   History,
+  Wallet,
+  Calculator,
+  Receipt,
 } from 'lucide-react';
 import {
   CURRENCIES,
@@ -24,7 +27,8 @@ import {
 } from '../../store/useAgendaStore';
 import {
   CURRENCY_META,
-  PDF_EXPENSE_CATEGORIES,
+  PDF_EXPENSE_CATEGORY_ITEMS,
+  getCategoryEmoji,
   normalizeCurrency,
   formatCurrency,
   isDateInPeriod,
@@ -320,7 +324,7 @@ function LiquidGaugeCard({ idKey, title, pct, amountText, subText, accentColor, 
   );
 }
 
-/* ===================== MAIN MONEY VIEW (PDF WORKFLOW + TOP CALENDAR) ===================== */
+/* ===================== MAIN MONEY VIEW ===================== */
 export default function MoneyView({
   state,
   dateKey,
@@ -333,6 +337,7 @@ export default function MoneyView({
 }) {
   const isEs = state.lang === 'es';
   const effectiveToday = todayKey || dateKey;
+  const dailySectionRef = useRef(null);
 
   const activePeriod = useMemo(() => {
     if (state.moneyPeriod?.startDate && state.moneyPeriod?.endDate) {
@@ -342,44 +347,55 @@ export default function MoneyView({
       startDate: effectiveToday,
       endDate: shiftDateKey(effectiveToday, 30),
       accounts: {
-        COP: { savings: 0, spendBudget: 0 },
-        USD: { savings: 0, spendBudget: 0 },
-        VES: { savings: 0, spendBudget: 0 },
+        COP: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+        USD: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
+        VES: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
       },
     };
   }, [state.moneyPeriod, effectiveToday]);
 
-  // Selected day on top calendar (defaults to today -> clean daily detail per PDF rule 5)
-  const [selectedDate, setSelectedDate] = useState(() => effectiveToday);
-  const initialDt = parseDateKey(selectedDate);
-  const [viewYear, setViewYear] = useState(initialDt.getFullYear());
-  const [viewMonth, setViewMonth] = useState(initialDt.getMonth());
+  // Pure automatic daily rollover: whenever real `effectiveToday` advances to a new day,
+  // selectedDate and calendar month automatically reset to the new day (keeping previous days stored).
+  const [pickedDayState, setPickedDayState] = useState(() => ({
+    date: null,
+    anchorToday: effectiveToday,
+  }));
+  const selectedDate =
+    pickedDayState.anchorToday === effectiveToday && pickedDayState.date
+      ? pickedDayState.date
+      : effectiveToday;
 
-  // Reset/New Period modal drawer
+  const todayDt = parseDateKey(effectiveToday);
+  const [calMonthState, setCalMonthState] = useState(() => ({
+    year: todayDt.getFullYear(),
+    month: todayDt.getMonth(),
+    anchorToday: effectiveToday,
+  }));
+  const viewYear =
+    calMonthState.anchorToday === effectiveToday ? calMonthState.year : todayDt.getFullYear();
+  const viewMonth =
+    calMonthState.anchorToday === effectiveToday ? calMonthState.month : todayDt.getMonth();
+
+  // Reset/New Period form drawer
   const [showNewPeriodForm, setShowNewPeriodForm] = useState(false);
   const [newStart, setNewStart] = useState(() => effectiveToday);
   const [newEnd, setNewEnd] = useState(() => shiftDateKey(effectiveToday, 30));
   const [clearOldInRange, setClearOldInRange] = useState(false);
 
-  // Collapsible initial period setup (Step 1 of PDF)
-  const [showSetup, setShowSetup] = useState(true);
-
-  // Movement registration form (Step 3 of PDF)
+  // Movement registration form (100% visual, no dropdowns)
   const [entryType, setEntryType] = useState('expense'); // 'expense' | 'income' | 'savings_add' | 'savings_withdraw'
   const [desc, setDesc] = useState('');
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState('COP');
-  const [category, setCategory] = useState(PDF_EXPENSE_CATEGORIES[state.lang]?.[0] || 'Alimentación');
+  const [categoryId, setCategoryId] = useState(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
   const [note, setNote] = useState('');
 
-  // Optional past days viewer (PDF rule 5: "los días anteriores se muestran solo bajo solicitud")
+  // Toggle between selected day (default clean daily view) vs full period history
   const [showAllPeriodMovements, setShowAllPeriodMovements] = useState(false);
 
   // Canvas burst & Excel download feedback
   const [burstSignal, setBurstSignal] = useState({ id: 0, type: 'income' });
   const [exportStatus, setExportStatus] = useState('idle');
-
-  const categories = PDF_EXPENSE_CATEGORIES[state.lang] || PDF_EXPENSE_CATEGORIES.es;
 
   const periodData = useMemo(
     () => computePeriodControlData(state.transactions, activePeriod),
@@ -391,23 +407,37 @@ export default function MoneyView({
     [activePeriod, t.months, state.lang]
   );
 
-  // Day colors map for top Calendar
+  // Day colors map for Calendar — automatically marks BOTH transactions AND each currency's Initial Balance date!
   const dayActivityMap = useMemo(() => {
     const map = {};
+    const ensure = (dKey) => {
+      if (!map[dKey]) {
+        map[dKey] = { hasIncome: false, hasExpense: false, count: 0, initialBalances: [] };
+      }
+      return map[dKey];
+    };
+
+    CURRENCIES.forEach((cur) => {
+      const acc = periodData.accounts[cur];
+      if (acc.baseInitialBalance > 0 && acc.initialDate) {
+        const entry = ensure(acc.initialDate);
+        entry.hasIncome = true;
+        entry.initialBalances.push({ currency: cur, amount: acc.baseInitialBalance });
+      }
+    });
+
     (state.transactions || []).forEach((tr) => {
       if (!tr.date) return;
-      if (!map[tr.date]) {
-        map[tr.date] = { hasIncome: false, hasExpense: false, count: 0 };
-      }
+      const entry = ensure(tr.date);
       if (tr.type === 'expense') {
-        map[tr.date].hasExpense = true;
+        entry.hasExpense = true;
       } else {
-        map[tr.date].hasIncome = true;
+        entry.hasIncome = true;
       }
-      map[tr.date].count += 1;
+      entry.count += 1;
     });
     return map;
-  }, [state.transactions]);
+  }, [state.transactions, periodData.accounts]);
 
   const calendarCells = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
@@ -421,13 +451,36 @@ export default function MoneyView({
     return cells;
   }, [viewYear, viewMonth]);
 
-  // Table 4 rows: ONLY selected day by default (clean daily view per PDF), or full period on request
-  const table4Movements = useMemo(() => {
+  // Daily table movements: ONLY selected day by default (auto-resets blank each new day), or full period on request
+  const dailyTableMovements = useMemo(() => {
     if (showAllPeriodMovements) {
-      return [...periodData.periodTx].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      return [...periodData.periodTx].sort((a, b) =>
+        String(b.date || '').localeCompare(String(a.date || ''))
+      );
     }
     return (state.transactions || []).filter((tr) => tr.date === selectedDate);
   }, [state.transactions, periodData.periodTx, selectedDate, showAllPeriodMovements]);
+
+  // Live totals spent on the selected day (per currency)
+  const selectedDayExpenseTotals = useMemo(() => {
+    const totals = { COP: 0, USD: 0, VES: 0 };
+    (state.transactions || [])
+      .filter((tr) => tr.date === selectedDate && tr.type === 'expense')
+      .forEach((tr) => {
+        const cur = normalizeCurrency(tr.currency);
+        totals[cur] += Number(tr.amount) || 0;
+      });
+    return totals;
+  }, [state.transactions, selectedDate]);
+
+  // Initial balances registered specifically on the selected date
+  const selectedDayInitialBalances = useMemo(
+    () =>
+      CURRENCIES.map((cur) => periodData.accounts[cur]).filter(
+        (acc) => acc.baseInitialBalance > 0 && acc.initialDate === selectedDate
+      ),
+    [periodData.accounts, selectedDate]
+  );
 
   const handleChangeMonth = (delta) => {
     let nextMonth = viewMonth + delta;
@@ -439,45 +492,96 @@ export default function MoneyView({
       nextMonth = 0;
       nextYear += 1;
     }
-    setViewMonth(nextMonth);
-    setViewYear(nextYear);
+    setCalMonthState({ year: nextYear, month: nextMonth, anchorToday: effectiveToday });
+  };
+
+  const handleSelectDate = (targetKey, scrollToDaily = false) => {
+    const dt = parseDateKey(targetKey);
+    setPickedDayState({ date: targetKey, anchorToday: effectiveToday });
+    setCalMonthState({
+      year: dt.getFullYear(),
+      month: dt.getMonth(),
+      anchorToday: effectiveToday,
+    });
+    setShowAllPeriodMovements(false);
+    if (scrollToDaily && dailySectionRef.current) {
+      dailySectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleJumpToday = () => {
-    const dt = parseDateKey(effectiveToday);
-    setSelectedDate(effectiveToday);
-    setViewYear(dt.getFullYear());
-    setViewMonth(dt.getMonth());
-    setShowAllPeriodMovements(false);
+    handleSelectDate(effectiveToday, false);
   };
 
-  const handleSelectDate = (targetKey) => {
-    const dt = parseDateKey(targetKey);
-    setSelectedDate(targetKey);
-    setViewYear(dt.getFullYear());
-    setViewMonth(dt.getMonth());
-    setShowAllPeriodMovements(false);
-  };
-
-  const handleUpdateAccountInit = (cur, field, rawVal) => {
+  // Update Initial Balance for a currency -> auto-fills date (marking calendar) & recalculates Para Gastar = Saldo Inicial - Ahorro
+  const handleUpdateInitialBalance = (cur, rawVal) => {
     const val = Math.max(0, parseFloat(rawVal) || 0);
+    const acc = periodData.accounts[cur];
+    const nextDate = val > 0 ? acc.initialDate || effectiveToday : acc.initialDate;
+    const nextSavings = Math.min(val, acc.baseSavings);
     onUpdateMoneyPeriod({
       accounts: {
-        [cur]: { [field]: val },
+        [cur]: {
+          initialBalance: val,
+          initialDate: nextDate,
+          savings: nextSavings,
+          spendBudget: Math.max(0, Number((val - nextSavings).toFixed(cur === 'COP' ? 0 : 2))),
+        },
+      },
+    });
+  };
+
+  // Update the date on which Initial Balance was entered -> automatically marks that date on the calendar!
+  const handleUpdateInitialDate = (cur, nextDate) => {
+    onUpdateMoneyPeriod({
+      accounts: {
+        [cur]: {
+          initialDate: nextDate || '',
+        },
+      },
+    });
+    if (nextDate) {
+      const dt = parseDateKey(nextDate);
+      setCalMonthState({
+        year: dt.getFullYear(),
+        month: dt.getMonth(),
+        anchorToday: effectiveToday,
+      });
+    }
+  };
+
+  // Update Savings amount -> clamped <= initialBalance; Para Gastar automatically updates to (initialBalance - savings)
+  const handleUpdateSavings = (cur, rawVal) => {
+    const acc = periodData.accounts[cur];
+    const maxInit = acc.baseInitialBalance;
+    const requested = Math.max(0, parseFloat(rawVal) || 0);
+    const clampedSavings = Math.min(maxInit, requested);
+    const nextSpend = Math.max(0, Number((maxInit - clampedSavings).toFixed(cur === 'COP' ? 0 : 2)));
+    onUpdateMoneyPeriod({
+      accounts: {
+        [cur]: {
+          initialBalance: maxInit,
+          savings: clampedSavings,
+          spendBudget: nextSpend,
+        },
       },
     });
   };
 
   const handleSplitPctAdjust = (cur, nextSavingsPct) => {
     const acc = periodData.accounts[cur];
-    const totalBase = acc.baseSavings + acc.baseSpendBudget;
-    if (totalBase <= 0) return;
+    const totalInit = acc.baseInitialBalance;
+    if (totalInit <= 0) return;
     const pct = Math.max(0, Math.min(100, Number(nextSavingsPct) || 0));
-    const nextSav = Number(((totalBase * pct) / 100).toFixed(cur === 'COP' ? 0 : 2));
-    const nextSpend = Math.max(0, Number((totalBase - nextSav).toFixed(cur === 'COP' ? 0 : 2)));
+    const nextSav = Number(((totalInit * pct) / 100).toFixed(cur === 'COP' ? 0 : 2));
+    const nextSpend = Math.max(0, Number((totalInit - nextSav).toFixed(cur === 'COP' ? 0 : 2)));
     onUpdateMoneyPeriod({
       accounts: {
-        [cur]: { savings: nextSav, spendBudget: nextSpend },
+        [cur]: {
+          initialBalance: totalInit,
+          savings: nextSav,
+          spendBudget: nextSpend,
+        },
       },
     });
   };
@@ -487,9 +591,8 @@ export default function MoneyView({
     const sDate = newStart || effectiveToday;
     const eDate = newEnd && newEnd >= sDate ? newEnd : sDate;
     onResetMoneyPeriod(sDate, eDate, clearOldInRange);
-    handleSelectDate(sDate);
+    handleSelectDate(sDate, false);
     setShowNewPeriodForm(false);
-    setShowSetup(true);
     setBurstSignal({ id: Date.now(), type: 'income' });
   };
 
@@ -498,13 +601,15 @@ export default function MoneyView({
     const num = parseFloat(amount);
     if (!desc.trim() || Number.isNaN(num) || num <= 0) return;
 
+    const chosenCatItem =
+      PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId) || PDF_EXPENSE_CATEGORY_ITEMS[0];
     const assignedCategory =
       entryType === 'expense'
-        ? category
+        ? chosenCatItem.label[state.lang]
         : entryType === 'income'
           ? isEs
-            ? 'Ingreso a presupuesto'
-            : 'Budget income'
+            ? 'Ingreso extra'
+            : 'Extra income'
           : entryType === 'savings_add'
             ? isEs
               ? 'Aporte a ahorros'
@@ -542,6 +647,7 @@ export default function MoneyView({
 
   const selectedDateObj = parseDateKey(selectedDate);
   const formattedSelectedDate = `${t.days[selectedDateObj.getDay()]}, ${selectedDateObj.getDate()} ${t.months[selectedDateObj.getMonth()]} ${selectedDateObj.getFullYear()}`;
+  const isViewingToday = selectedDate === effectiveToday;
   const selectedInPeriod = isDateInPeriod(selectedDate, activePeriod);
 
   const movementTypeBadge = (tp) => {
@@ -562,18 +668,339 @@ export default function MoneyView({
               <Sparkles size={13} />
               {isEs ? 'Control de Gastos · COP, Binance (USD) y Bolívares' : 'Expense Control · COP, Binance (USD) & Bolívares'}
             </span>
-            <h1>{isEs ? 'Control de Gastos COP, Binance y Bolívares' : 'COP, Binance USD & Bolívares Control'}</h1>
+            <h1>{isEs ? 'Dinero y Gastos Diarios' : 'Money & Daily Expenses'}</h1>
             <p>
               {isEs
-                ? 'Tres monedas separadas, ahorros protegidos, control diario por calendario y 4 tablas automáticas.'
-                : 'Three separate currencies, protected savings, calendar daily tracking, and 4 automatic control tables.'}
+                ? 'Registra tus compras diarias al instante, revisa tu tabla del día sin bajar y controla tus 3 divisas por separado.'
+                : 'Log daily expenses instantly, view today’s table right here, and track all 3 currencies separately.'}
             </p>
           </div>
           <img src={SPRITES.soda} alt="Snoopy finanzas" className="page-header-sprite money-hero-snoopy" />
         </div>
       </div>
 
-      {/* TOP SECTION: Interactive Financial Calendar + Custom Period Dates & Reset */}
+      {/* =====================================================================
+          BLOQUE 1 (ARRIBA): REGISTRO DE GASTO DIARIO + TABLA DEL DÍA AHÍ MISMO
+         ===================================================================== */}
+      <section ref={dailySectionRef} className="glass-card money-daily-hub-card">
+        <div className="money-register-head">
+          <div>
+            <div className="money-day-title-row">
+              <h2 className="card-title" style={{ marginBottom: 0 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Receipt size={18} color="var(--accent)" />
+                  {isViewingToday
+                    ? isEs
+                      ? `Gastos de hoy · ${formattedSelectedDate}`
+                      : `Today's expenses · ${formattedSelectedDate}`
+                    : isEs
+                      ? `Movimientos del ${formattedSelectedDate}`
+                      : `Movements for ${formattedSelectedDate}`}
+                </span>
+              </h2>
+              {!isViewingToday && (
+                <button type="button" className="btn-soft money-back-today-btn" onClick={handleJumpToday}>
+                  {isEs ? 'Volver a hoy' : 'Back to today'}
+                </button>
+              )}
+            </div>
+            <p className="themes-helper-text" style={{ marginTop: 4 }}>
+              {isEs
+                ? 'Cada nuevo día esta tabla arranca en blanco automáticamente y guarda lo del día anterior en el calendario y resumen.'
+                : 'Each new day this table automatically starts fresh while saving previous days in your calendar & summary.'}
+            </p>
+          </div>
+          {!selectedInPeriod && (
+            <span className="money-out-period-pill">
+              {isEs ? 'Día fuera del periodo actual' : 'Outside active period'}
+            </span>
+          )}
+        </div>
+
+        {/* Movement Type Visual Tabs */}
+        <div className="money-entry-tabs four-tabs" role="tablist">
+          {[
+            { id: 'expense', label: isEs ? 'Gasto diario' : 'Daily expense', icon: ArrowDownCircle, cls: 'expense' },
+            { id: 'income', label: isEs ? 'Ingreso extra' : 'Extra income', icon: ArrowUpCircle, cls: 'income' },
+            { id: 'savings_add', label: isEs ? 'Aportar ahorro' : 'Add savings', icon: PiggyBank, cls: 'savings' },
+            { id: 'savings_withdraw', label: isEs ? 'Retiro ahorro' : 'Withdraw savings', icon: ShieldCheck, cls: 'withdraw' },
+          ].map(({ id, label, icon: Icon, cls }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={entryType === id}
+              className={`money-entry-tab ${cls} ${entryType === id ? 'active' : ''}`}
+              onClick={() => setEntryType(id)}
+            >
+              <Icon size={15} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Visual Currency Selector Cards (NO dropdown!) */}
+        <div className="money-visual-field">
+          <span className="money-visual-label">
+            {isEs ? '1. Elige la divisa' : '1. Choose currency'}
+          </span>
+          <div className="money-visual-currency-grid" role="radiogroup" aria-label={isEs ? 'Divisa' : 'Currency'}>
+            {CURRENCIES.map((cur) => {
+              const meta = CURRENCY_META[cur];
+              const acc = periodData.accounts[cur];
+              const isSelected = currency === cur;
+              return (
+                <button
+                  key={cur}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  className={`money-cur-choice-btn ${isSelected ? 'active' : ''}`}
+                  style={
+                    isSelected
+                      ? { borderColor: meta.tint, background: meta.softBg }
+                      : undefined
+                  }
+                  onClick={() => setCurrency(cur)}
+                >
+                  <div className="money-cur-choice-top">
+                    <span className="money-cur-choice-flag">{meta.flag}</span>
+                    <strong>{meta.short}</strong>
+                  </div>
+                  <span className={`money-cur-choice-avail ${acc.spendRemaining < 0 ? 'is-danger' : ''}`}>
+                    {isEs ? 'Disponible:' : 'Left:'} {formatCurrency(acc.spendRemaining, cur)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Daily Expense Form Inputs */}
+        <form className="money-entry-form" onSubmit={handleSubmitMovement}>
+          <div className="money-daily-input-row">
+            <input
+              type="text"
+              id="input-money-desc"
+              className="pill-input"
+              placeholder={
+                entryType === 'expense'
+                  ? isEs
+                    ? '¿En qué gastaste? (ej. Almuerzo, Mercado, Pasaje...)'
+                    : 'What did you buy? (e.g. Lunch, Groceries, Bus...)'
+                  : entryType === 'income'
+                    ? isEs
+                      ? 'Concepto del ingreso (ej. Pago extra, venta...)'
+                      : 'Income concept (e.g. Extra payment, sale...)'
+                    : isEs
+                      ? 'Concepto del movimiento de ahorro...'
+                      : 'Savings movement concept...'
+              }
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+            />
+
+            <input
+              type="number"
+              id="input-money-amount"
+              step={currency === 'COP' ? '100' : '0.01'}
+              min="0"
+              className="pill-input money-amount-input"
+              placeholder={isEs ? `Monto (${CURRENCY_META[currency].short})` : `Amount (${CURRENCY_META[currency].short})`}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+
+            <button
+              type="submit"
+              id="btn-money-submit"
+              className={`btn-primary money-submit-btn ${entryType === 'expense' || entryType === 'savings_withdraw' ? 'expense' : 'income'}`}
+            >
+              <Plus size={16} />
+              {isEs ? 'Agregar' : 'Add'}
+            </button>
+          </div>
+
+          {/* Visual Category Grid (NO dropdown!) — shown directly below for Expenses */}
+          {entryType === 'expense' && (
+            <div className="money-visual-field">
+              <span className="money-visual-label">
+                {isEs ? '2. Elige la categoría (toca directamente)' : '2. Choose category (tap directly)'}
+              </span>
+              <div className="money-category-visual-grid" role="radiogroup" aria-label={isEs ? 'Categoría' : 'Category'}>
+                {PDF_EXPENSE_CATEGORY_ITEMS.map((item) => {
+                  const active = categoryId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`money-cat-chip-btn ${active ? 'active' : ''}`}
+                      onClick={() => setCategoryId(item.id)}
+                    >
+                      <span className="money-cat-emoji" aria-hidden="true">
+                        {item.emoji}
+                      </span>
+                      <span>{item.label[state.lang]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <input
+            type="text"
+            className="pill-input money-note-input"
+            placeholder={isEs ? 'Nota rápida (opcional)...' : 'Quick note (optional)...'}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </form>
+
+        {/* INLINE DAILY TABLE RIGHT HERE (sin deslizar!) */}
+        <div className="money-inline-table-wrap">
+          <div className="money-inline-table-head">
+            <div>
+              <h3 className="money-inline-table-title">
+                {showAllPeriodMovements
+                  ? isEs
+                    ? `Historial completo del periodo (${periodLabel})`
+                    : `Full period history (${periodLabel})`
+                  : isEs
+                    ? `Tabla de gastos del día (${selectedDate})`
+                    : `Daily expenses table (${selectedDate})`}
+              </h3>
+              <div className="money-day-totals-strip">
+                {CURRENCIES.map((cur) => {
+                  const meta = CURRENCY_META[cur];
+                  const val = selectedDayExpenseTotals[cur];
+                  return (
+                    <span
+                      key={cur}
+                      className={`money-day-total-pill ${val > 0 ? 'has-val' : ''}`}
+                      style={val > 0 ? { background: meta.softBg, color: meta.tint } : undefined}
+                    >
+                      {meta.flag} {formatCurrency(val, cur)}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn-soft"
+              onClick={() => setShowAllPeriodMovements((v) => !v)}
+            >
+              <History size={14} />
+              {showAllPeriodMovements
+                ? isEs
+                  ? 'Ver solo este día'
+                  : 'This day only'
+                : isEs
+                  ? 'Ver días anteriores'
+                  : 'View previous days'}
+            </button>
+          </div>
+
+          {!showAllPeriodMovements && selectedDayInitialBalances.length > 0 && (
+            <div className="money-day-init-banner">
+              <Wallet size={15} />
+              <span>
+                {isEs ? 'Saldo inicial registrado este día:' : 'Initial balance registered on this day:'}{' '}
+                {selectedDayInitialBalances.map((acc, idx) => (
+                  <strong key={acc.currency}>
+                    {idx > 0 ? ' · ' : ''}
+                    {CURRENCY_META[acc.currency].flag} {formatCurrency(acc.baseInitialBalance, acc.currency)}
+                  </strong>
+                ))}
+              </span>
+            </div>
+          )}
+
+          <div className="pdf-table-scroll">
+            <table className="pdf-control-table">
+              <thead>
+                <tr>
+                  {showAllPeriodMovements && <th>{isEs ? 'Día' : 'Day'}</th>}
+                  <th>{isEs ? 'Concepto' : 'Concept'}</th>
+                  <th>{isEs ? 'Categoría' : 'Category'}</th>
+                  <th>{isEs ? 'Divisa' : 'Currency'}</th>
+                  <th>{isEs ? 'Monto' : 'Amount'}</th>
+                  <th aria-label="Acciones" />
+                </tr>
+              </thead>
+              <tbody>
+                {dailyTableMovements.length === 0 ? (
+                  <tr>
+                    <td colSpan={showAllPeriodMovements ? 6 : 5} className="pdf-empty-row">
+                      <div className="pdf-empty-inline">
+                        <img src={SPRITES.curious} alt="" style={{ width: 42, height: 42, objectFit: 'contain' }} />
+                        <span>
+                          {isEs
+                            ? 'Lista en blanco para este día. Agrega arriba tu primer gasto o movimiento.'
+                            : 'Blank slate for this day. Add your first expense or movement above.'}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  dailyTableMovements.map((tr) => {
+                    const cur = normalizeCurrency(tr.currency);
+                    const meta = CURRENCY_META[cur];
+                    const badge = movementTypeBadge(tr.type);
+                    const isNeg = tr.type === 'expense' || tr.type === 'savings_withdraw';
+                    return (
+                      <tr key={tr.id} className="pdf-movement-row">
+                        {showAllPeriodMovements && <td style={{ whiteSpace: 'nowrap' }}>{tr.date}</td>}
+                        <td>
+                          <strong>{tr.desc}</strong>
+                          {tr.note && <div className="pdf-row-note">{tr.note}</div>}
+                        </td>
+                        <td>
+                          <span className="pill-tag">
+                            {tr.type === 'expense' ? `${getCategoryEmoji(tr.category)} ` : ''}
+                            {tr.category || (isEs ? 'Otros' : 'Other')}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="money-cur-pill compact" style={{ background: meta.softBg, color: meta.tint }}>
+                            {meta.flag} {meta.short}
+                          </span>
+                          <span className={`pdf-type-pill ${badge.cls}`}>{badge.label}</span>
+                        </td>
+                        <td
+                          className={`pdf-col-bold ${isNeg ? 'pdf-col-danger' : 'pdf-col-savings'}`}
+                          style={{ whiteSpace: 'nowrap' }}
+                        >
+                          {isNeg ? '-' : '+'}
+                          {formatCurrency(tr.amount, cur)}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="delete-btn"
+                            onClick={() => onDeleteTransaction(tr.id)}
+                            aria-label="Eliminar movimiento"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          BLOQUE 2: CALENDARIO FINANCIERO (AUTO-MARCA SALDOS INICIALES Y GASTOS)
+         ===================================================================== */}
       <section className="glass-card money-top-calendar-card">
         <div className="money-period-toolbar">
           <div className="money-period-info">
@@ -637,8 +1064,8 @@ export default function MoneyView({
           <form className="money-new-period-box" onSubmit={handleApplyNewPeriod}>
             <strong>
               {isEs
-                ? 'Iniciar un nuevo periodo con fechas nuevas (reinicia ahorros y presupuesto inicial a 0)'
-                : 'Start a fresh period with new dates (resets initial savings & budget to 0)'}
+                ? 'Iniciar un nuevo periodo con fechas nuevas (reinicia saldo inicial, ahorro y presupuesto a 0)'
+                : 'Start a fresh period with new dates (resets initial balances & savings to 0)'}
             </strong>
             <div className="money-new-period-row">
               <label>
@@ -685,7 +1112,6 @@ export default function MoneyView({
           </form>
         )}
 
-        {/* Calendar Month Bar */}
         <div className="money-cal-header" style={{ marginTop: 14 }}>
           <h2 className="card-title" style={{ marginBottom: 0 }}>
             {t.months[viewMonth]} {viewYear}
@@ -734,13 +1160,18 @@ export default function MoneyView({
                   : act?.hasExpense
                     ? 'has-expense'
                     : '';
+            const initTooltip = act?.initialBalances?.length
+              ? ` · ${isEs ? 'Saldo inicial' : 'Initial'}: ${act.initialBalances
+                  .map((b) => formatCurrency(b.amount, b.currency))
+                  .join(', ')}`
+              : '';
             return (
               <button
                 key={cell.key}
                 type="button"
                 className={`money-cal-day ${statusClass} ${inPeriod ? 'in-period' : 'out-period'} ${isSelected ? 'selected' : ''} ${isToday ? 'is-today' : ''}`}
-                onClick={() => handleSelectDate(cell.key)}
-                title={cell.key}
+                onClick={() => handleSelectDate(cell.key, true)}
+                title={`${cell.key}${initTooltip}`}
               >
                 <span className="money-cal-num">{cell.day}</span>
                 {(act?.hasIncome || act?.hasExpense) && (
@@ -757,7 +1188,7 @@ export default function MoneyView({
         <div className="money-cal-legend">
           <span>
             <i className="legend-swatch income" />
-            {isEs ? 'Ingreso / aporte' : 'Income / deposit'}
+            {isEs ? 'Saldo inicial / ingreso' : 'Initial balance / income'}
           </span>
           <span>
             <i className="legend-swatch expense" />
@@ -768,250 +1199,152 @@ export default function MoneyView({
             {isEs ? 'Ingreso y gasto' : 'Both'}
           </span>
           <span className="money-selected-day-tag">
-            {isEs ? `Día seleccionado: ${formattedSelectedDate}` : `Selected day: ${formattedSelectedDate}`}
-            {!selectedInPeriod && (
-              <em style={{ marginLeft: 6, color: '#C43A4D', fontStyle: 'normal' }}>
-                ({isEs ? 'fuera del rango del periodo' : 'outside period range'})
-              </em>
-            )}
+            {isEs ? `Toca un día para ver su tabla arriba (${selectedDate})` : `Tap a day to view its table above (${selectedDate})`}
           </span>
         </div>
       </section>
 
-      {/* STEP 1 (PDF): Inicializar / Ajustar Montos Iniciales del Periodo (Ahorros protegidos vs Presupuesto Inicial) */}
+      {/* =====================================================================
+          BLOQUE 3: SALDO INICIAL + FECHA | AHORRO | PARA GASTAR (AUTO) POR DIVISA
+         ===================================================================== */}
       <section className="glass-card">
         <div className="money-setup-head">
           <div>
             <h2 className="card-title" style={{ marginBottom: 4 }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <SlidersHorizontal size={17} color="var(--accent)" />
-                {isEs ? '1. Montos iniciales del periodo (Ahorros y Presupuesto)' : '1. Initial Period Balances (Savings & Budget)'}
+                {isEs
+                  ? 'Saldo Inicial, Ahorro y Para Gastar por Divisa'
+                  : 'Initial Balance, Savings & Auto Spend Budget per Currency'}
               </span>
             </h2>
             <p className="themes-helper-text">
               {isEs
-                ? 'Separa tus Ahorros (fondo protegido que no se descuenta con gastos diarios) del Presupuesto para gastar en cada moneda.'
-                : 'Keep Savings protected from daily expenses and set your initial Spend Budget for each currency.'}
+                ? 'Coloca tu saldo inicial y su fecha (se marca sola en el calendario), define cuánto apartas para ahorro y el excedente queda automáticamente para gastar.'
+                : 'Enter your initial balance and date (auto-marked on the calendar), choose your savings amount, and the remainder automatically becomes your spend budget.'}
             </p>
           </div>
-          <button type="button" className="btn-soft" onClick={() => setShowSetup((v) => !v)}>
-            {showSetup ? (isEs ? 'Ocultar configuración' : 'Hide setup') : isEs ? 'Editar montos iniciales' : 'Edit initial amounts'}
-          </button>
         </div>
 
-        {showSetup && (
-          <div className="money-init-grid">
-            {CURRENCIES.map((cur) => {
-              const meta = CURRENCY_META[cur];
-              const acc = periodData.accounts[cur];
-              const totalBase = acc.baseSavings + acc.baseSpendBudget;
-              const baseSavPct = totalBase > 0 ? Math.round((acc.baseSavings / totalBase) * 100) : 0;
-              const baseSpendPct = totalBase > 0 ? 100 - baseSavPct : 0;
+        <div className="money-init-grid">
+          {CURRENCIES.map((cur) => {
+            const meta = CURRENCY_META[cur];
+            const acc = periodData.accounts[cur];
+            const baseInit = acc.baseInitialBalance;
+            const baseSavPct = baseInit > 0 ? Math.round((acc.baseSavings / baseInit) * 100) : 0;
+            const baseSpendPct = baseInit > 0 ? 100 - baseSavPct : 0;
 
-              return (
-                <div key={cur} className="money-init-card">
-                  <div className="money-init-card-head">
-                    <span className="money-cur-pill" style={{ background: meta.softBg, color: meta.tint }}>
-                      {meta.flag} {meta.accountName[state.lang]}
-                    </span>
-                    <span className="money-protected-badge" title={isEs ? 'Ahorro protegido' : 'Protected savings'}>
-                      <ShieldCheck size={13} /> {baseSavPct}%
-                    </span>
-                  </div>
-
-                  <div className="money-init-field">
-                    <label htmlFor={`init-sav-${cur}`}>
-                      <PiggyBank size={13} />
-                      {isEs ? 'Ahorros (Protegido)' : 'Savings (Protected)'}
-                    </label>
-                    <div className="money-exact-row">
-                      <input
-                        id={`init-sav-${cur}`}
-                        type="number"
-                        min="0"
-                        step={cur === 'COP' ? '1000' : '0.01'}
-                        className="pill-input"
-                        value={acc.baseSavings || ''}
-                        placeholder="0"
-                        onChange={(e) => handleUpdateAccountInit(cur, 'savings', e.target.value)}
-                      />
-                      <span className="money-pct-chip save">{baseSavPct}%</span>
-                    </div>
-                  </div>
-
-                  <div className="money-init-field">
-                    <label htmlFor={`init-spend-${cur}`}>
-                      {isEs ? 'Presupuesto para gastar' : 'Spend budget'}
-                    </label>
-                    <div className="money-exact-row">
-                      <input
-                        id={`init-spend-${cur}`}
-                        type="number"
-                        min="0"
-                        step={cur === 'COP' ? '1000' : '0.01'}
-                        className="pill-input"
-                        value={acc.baseSpendBudget || ''}
-                        placeholder="0"
-                        onChange={(e) => handleUpdateAccountInit(cur, 'spendBudget', e.target.value)}
-                      />
-                      <span className="money-pct-chip spend">{baseSpendPct}%</span>
-                    </div>
-                  </div>
-
-                  {totalBase > 0 && (
-                    <div className="money-mini-split-wrap">
-                      <div className="money-split-bar-track compact">
-                        <div className="money-split-fill-save" style={{ width: `${baseSavPct}%` }} />
-                        <div className="money-split-fill-spend" style={{ width: `${baseSpendPct}%` }} />
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value={baseSavPct}
-                          onChange={(e) => handleSplitPctAdjust(cur, e.target.value)}
-                          className="money-split-range-input"
-                          aria-label={`Ajustar porcentaje ahorro/gasto ${cur}`}
-                        />
-                      </div>
-                      <span className="money-init-total-line">
-                        {isEs ? 'Total Inicial:' : 'Initial Total:'}{' '}
-                        <strong>{formatCurrency(acc.totalInitial, cur)}</strong>
-                      </span>
-                    </div>
-                  )}
+            return (
+              <div key={cur} className="money-init-card">
+                <div className="money-init-card-head">
+                  <span className="money-cur-pill" style={{ background: meta.softBg, color: meta.tint }}>
+                    {meta.flag} {meta.accountName[state.lang]}
+                  </span>
+                  <span className="money-protected-badge" title={isEs ? 'Ahorro protegido' : 'Protected savings'}>
+                    <ShieldCheck size={13} /> {baseSavPct}%
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        )}
+
+                {/* Recuadro 1: Saldo Inicial + Fecha */}
+                <div className="money-tri-box is-initial">
+                  <label htmlFor={`init-total-${cur}`}>
+                    <Wallet size={13} />
+                    {isEs ? 'Saldo inicial' : 'Initial balance'}
+                  </label>
+                  <input
+                    id={`init-total-${cur}`}
+                    type="number"
+                    min="0"
+                    step={cur === 'COP' ? '1000' : '0.01'}
+                    className="pill-input"
+                    value={baseInit || ''}
+                    placeholder="0"
+                    onChange={(e) => handleUpdateInitialBalance(cur, e.target.value)}
+                  />
+                  <div className="money-init-date-row">
+                    <label htmlFor={`init-date-${cur}`}>
+                      <CalendarIcon size={12} />
+                      {isEs ? 'Fecha de ingreso:' : 'Date entered:'}
+                    </label>
+                    <input
+                      id={`init-date-${cur}`}
+                      type="date"
+                      className="pill-input money-date-compact"
+                      value={acc.initialDate || ''}
+                      onChange={(e) => handleUpdateInitialDate(cur, e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Recuadro 2: Cantidad para Ahorro */}
+                <div className="money-tri-box is-savings">
+                  <label htmlFor={`init-sav-${cur}`}>
+                    <PiggyBank size={13} />
+                    {isEs ? 'Cantidad para ahorro (protegido)' : 'Savings amount (protected)'}
+                  </label>
+                  <div className="money-exact-row">
+                    <input
+                      id={`init-sav-${cur}`}
+                      type="number"
+                      min="0"
+                      max={baseInit || undefined}
+                      step={cur === 'COP' ? '1000' : '0.01'}
+                      className="pill-input"
+                      value={acc.baseSavings || ''}
+                      placeholder="0"
+                      disabled={baseInit <= 0}
+                      onChange={(e) => handleUpdateSavings(cur, e.target.value)}
+                    />
+                    <span className="money-pct-chip save">{baseSavPct}%</span>
+                  </div>
+                </div>
+
+                {/* Recuadro 3: Excedente automático Para Gastar (Saldo Inicial - Ahorro) */}
+                <div className="money-tri-box is-spend-auto">
+                  <div className="money-auto-spend-head">
+                    <span className="money-auto-spend-label">
+                      <Calculator size={13} />
+                      {isEs ? 'Para gastar (automático)' : 'To spend (auto)'}
+                    </span>
+                    <span className="money-pct-chip spend">{baseSpendPct}%</span>
+                  </div>
+                  <strong className="money-auto-spend-value">
+                    <AnimatedCurrencyValue value={acc.baseSpendBudget} currency={cur} />
+                  </strong>
+                  <span className="money-auto-spend-formula">
+                    {isEs ? 'Saldo inicial − Ahorro' : 'Initial balance − Savings'}
+                  </span>
+                </div>
+
+                {baseInit > 0 && (
+                  <div className="money-mini-split-wrap">
+                    <div className="money-split-bar-track compact">
+                      <div className="money-split-fill-save" style={{ width: `${baseSavPct}%` }} />
+                      <div className="money-split-fill-spend" style={{ width: `${baseSpendPct}%` }} />
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value={baseSavPct}
+                        onChange={(e) => handleSplitPctAdjust(cur, e.target.value)}
+                        className="money-split-range-input"
+                        aria-label={`Ajustar porcentaje ahorro/gasto ${cur}`}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      {/* STEP 2 (PDF): Registrar Movimiento del Día Seleccionado */}
-      <section className="glass-card money-register-card">
-        <div className="money-register-head">
-          <div>
-            <h2 className="card-title" style={{ marginBottom: 4 }}>
-              {isEs ? `2. Registrar movimiento · ${formattedSelectedDate}` : `2. Log movement · ${formattedSelectedDate}`}
-            </h2>
-            <p className="themes-helper-text">
-              {entryType === 'expense'
-                ? isEs
-                  ? 'Descuento protegido: los gastos cotidianos se descuentan únicamente de Para Gastar (Disponible), nunca de Ahorros.'
-                  : 'Protected rule: daily expenses deduct only from Available to Spend, never from Savings.'
-                : entryType === 'income'
-                  ? isEs
-                    ? 'Suma un ingreso adicional a tu saldo Para Gastar (Disponible) de la moneda elegida.'
-                    : 'Adds income to your Available to Spend balance for the chosen currency.'
-                  : isEs
-                    ? 'Ajuste explícito sobre tu fondo protegido de Ahorros.'
-                    : 'Explicit adjustment to your protected Savings fund.'}
-            </p>
-          </div>
-        </div>
+      {/* =====================================================================
+          BLOQUE 4: TABLAS RESUMEN + MEDIDORES LÍQUIDOS + EXCEL
+         ===================================================================== */}
 
-        <div className="money-entry-tabs four-tabs" role="tablist">
-          {[
-            { id: 'expense', label: isEs ? 'Gasto diario' : 'Daily expense', icon: ArrowDownCircle, cls: 'expense' },
-            { id: 'income', label: isEs ? 'Ingreso (Para Gastar)' : 'Income (To Spend)', icon: ArrowUpCircle, cls: 'income' },
-            { id: 'savings_add', label: isEs ? 'Aportar a Ahorros' : 'Add to Savings', icon: PiggyBank, cls: 'savings' },
-            { id: 'savings_withdraw', label: isEs ? 'Retiro de Ahorros' : 'Withdraw Savings', icon: ShieldCheck, cls: 'withdraw' },
-          ].map(({ id, label, icon: Icon, cls }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={entryType === id}
-              className={`money-entry-tab ${cls} ${entryType === id ? 'active' : ''}`}
-              onClick={() => setEntryType(id)}
-            >
-              <Icon size={15} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-
-        <form className="money-entry-form" onSubmit={handleSubmitMovement} style={{ marginTop: 12 }}>
-          <div className="money-form-row three-col">
-            <input
-              type="text"
-              id="input-money-desc"
-              className="pill-input"
-              placeholder={
-                entryType === 'expense'
-                  ? isEs
-                    ? 'Concepto del gasto (ej. Almuerzo, Uber, Café...)'
-                    : 'Expense concept (e.g. Lunch, Uber, Coffee...)'
-                  : isEs
-                    ? 'Concepto (ej. Pago, abono a reserva...)'
-                    : 'Concept (e.g. Payment, savings deposit...)'
-              }
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-            />
-
-            <input
-              type="number"
-              id="input-money-amount"
-              step="0.01"
-              min="0"
-              className="pill-input"
-              placeholder={isEs ? 'Monto exacto' : 'Exact amount'}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-
-            <select
-              id="select-money-currency"
-              className="pill-select"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              aria-label="Cuenta / Moneda"
-            >
-              {CURRENCIES.map((cur) => (
-                <option key={cur} value={cur}>
-                  {CURRENCY_META[cur].flag} {CURRENCY_META[cur].accountName[state.lang]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="money-form-row with-btn">
-            {entryType === 'expense' && (
-              <select
-                className="pill-select"
-                style={{ minWidth: 190 }}
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                aria-label="Categoría"
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            )}
-            <input
-              type="text"
-              className="pill-input"
-              placeholder={isEs ? 'Nota adicional (opcional)...' : 'Additional note (optional)...'}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <button
-              type="submit"
-              id="btn-money-submit"
-              className={`btn-primary money-submit-btn ${entryType === 'expense' || entryType === 'savings_withdraw' ? 'expense' : 'income'}`}
-            >
-              <Plus size={16} />
-              {isEs ? 'Registrar' : 'Record'}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      {/* ==================== TABLA 1 (PDF) ==================== */}
+      {/* TABLA 1: Distribución General por Cuenta y Moneda */}
       <section className="glass-card pdf-table-card">
         <div className="pdf-table-head">
           <h2>{isEs ? 'Tabla 1. Distribución General por Cuenta y Moneda' : 'Table 1. General Account & Currency Distribution'}</h2>
@@ -1025,9 +1358,10 @@ export default function MoneyView({
             <thead>
               <tr>
                 <th>{isEs ? 'Cuenta / Moneda' : 'Account / Currency'}</th>
+                <th>{isEs ? 'Fecha Inicial' : 'Initial Date'}</th>
+                <th>{isEs ? 'Saldo Inicial' : 'Initial Balance'}</th>
                 <th>{isEs ? 'Ahorros' : 'Savings'}</th>
                 <th>{isEs ? 'Para Gastar (Disponible)' : 'Available to Spend'}</th>
-                <th>{isEs ? 'Total Inicial' : 'Initial Total'}</th>
                 <th>{isEs ? 'Total Actualizado' : 'Updated Total'}</th>
               </tr>
             </thead>
@@ -1043,14 +1377,15 @@ export default function MoneyView({
                       </span>
                       <strong>{meta.accountName[state.lang]}</strong>
                     </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{a.initialDate || '—'}</td>
+                    <td>
+                      <AnimatedCurrencyValue value={a.totalInitial} currency={cur} />
+                    </td>
                     <td className="pdf-col-savings">
                       <AnimatedCurrencyValue value={a.currentSavings} currency={cur} />
                     </td>
                     <td className={a.spendRemaining < 0 ? 'pdf-col-danger' : 'pdf-col-available'}>
                       <AnimatedCurrencyValue value={a.spendRemaining} currency={cur} />
-                    </td>
-                    <td>
-                      <AnimatedCurrencyValue value={a.totalInitial} currency={cur} />
                     </td>
                     <td className="pdf-col-bold">
                       <AnimatedCurrencyValue value={a.totalUpdated} currency={cur} />
@@ -1063,7 +1398,7 @@ export default function MoneyView({
         </div>
       </section>
 
-      {/* ==================== TABLA 2 (PDF) + ANIMATED LIQUID GAUGES ==================== */}
+      {/* TABLA 2: Control de Presupuesto para Gastar + 3 Medidores Líquidos */}
       <section className="glass-card pdf-table-card">
         <div className="pdf-table-head">
           <h2>{isEs ? 'Tabla 2. Control de Presupuesto para Gastar' : 'Table 2. Spending Budget Control'}</h2>
@@ -1074,7 +1409,7 @@ export default function MoneyView({
             <thead>
               <tr>
                 <th>{isEs ? 'Cuenta / Moneda' : 'Account / Currency'}</th>
-                <th>{isEs ? 'Presupuesto Inicial' : 'Initial Budget'}</th>
+                <th>{isEs ? 'Presupuesto Para Gastar' : 'Spend Budget'}</th>
                 <th>{isEs ? 'Total Gastado (Periodo)' : 'Total Spent (Period)'}</th>
                 <th>{isEs ? 'Saldo Restante' : 'Remaining Balance'}</th>
               </tr>
@@ -1107,7 +1442,6 @@ export default function MoneyView({
           </table>
         </div>
 
-        {/* 3 Animated SVG Liquid Wave Gauges — one per currency */}
         <div className="money-gauges-grid three-gauges" style={{ marginTop: 16 }}>
           {CURRENCIES.map((cur) => {
             const a = periodData.accounts[cur];
@@ -1137,7 +1471,7 @@ export default function MoneyView({
         </div>
       </section>
 
-      {/* ==================== TABLA 3 (PDF) ==================== */}
+      {/* TABLA 3: Resumen de Gastos por Día (Ordenado Cronológicamente) */}
       <section className="glass-card pdf-table-card">
         <div className="pdf-table-head">
           <h2>{isEs ? 'Tabla 3. Resumen de Gastos por Día (Ordenado Cronológicamente)' : 'Table 3. Daily Expense Summary (Chronological)'}</h2>
@@ -1169,7 +1503,7 @@ export default function MoneyView({
                   <tr
                     key={row.date}
                     className={`pdf-clickable-row ${row.date === selectedDate ? 'is-selected-row' : ''}`}
-                    onClick={() => handleSelectDate(row.date)}
+                    onClick={() => handleSelectDate(row.date, true)}
                   >
                     <td className="pdf-col-bold">{row.date}</td>
                     <td>{formatCurrency(row.COP, 'COP')}</td>
@@ -1189,117 +1523,7 @@ export default function MoneyView({
         </div>
       </section>
 
-      {/* ==================== TABLA 4 (PDF) ==================== */}
-      <section className="glass-card pdf-table-card">
-        <div className="pdf-table-head">
-          <div>
-            <h2>
-              {showAllPeriodMovements
-                ? isEs
-                  ? 'Tabla 4. Historial Completo de Movimientos del Periodo'
-                  : 'Table 4. Full Period Movements History'
-                : isEs
-                  ? `Tabla 4. Registro de Movimientos del Día (${selectedDate})`
-                  : `Table 4. Daily Movements (${selectedDate})`}
-            </h2>
-            <p className="themes-helper-text" style={{ marginTop: 2 }}>
-              {showAllPeriodMovements
-                ? isEs
-                  ? 'Mostrando todos los días guardados en el periodo actual.'
-                  : 'Showing all saved days in the active period.'
-                : isEs
-                  ? 'Solo muestra el día seleccionado para mantener limpieza visual; los días anteriores se conservan en tu calendario.'
-                  : 'Shows only the selected day for visual clarity; previous days remain stored on your calendar.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn-soft"
-            onClick={() => setShowAllPeriodMovements((v) => !v)}
-          >
-            <History size={14} />
-            {showAllPeriodMovements
-              ? isEs
-                ? 'Ver solo el día seleccionado'
-                : 'Selected day only'
-              : isEs
-                ? 'Consultar días anteriores'
-                : 'View previous days'}
-          </button>
-        </div>
-
-        <div className="pdf-table-scroll">
-          <table className="pdf-control-table">
-            <thead>
-              <tr>
-                <th>{isEs ? 'Día' : 'Day'}</th>
-                <th>{isEs ? 'Concepto' : 'Concept'}</th>
-                <th>{isEs ? 'Categoría' : 'Category'}</th>
-                <th>{isEs ? 'Cuenta / Moneda' : 'Account / Currency'}</th>
-                <th>{isEs ? 'Monto' : 'Amount'}</th>
-                <th aria-label="Acciones" />
-              </tr>
-            </thead>
-            <tbody>
-              {table4Movements.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="pdf-empty-row">
-                    <div className="pdf-empty-inline">
-                      <img src={SPRITES.curious} alt="" style={{ width: 42, height: 42, objectFit: 'contain' }} />
-                      <span>
-                        {isEs
-                          ? 'Sin movimientos registrados para este día. Usa el formulario arriba para anotar un gasto o ingreso.'
-                          : 'No movements recorded for this day. Use the form above to log an expense or income.'}
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                table4Movements.map((tr) => {
-                  const cur = normalizeCurrency(tr.currency);
-                  const meta = CURRENCY_META[cur];
-                  const badge = movementTypeBadge(tr.type);
-                  const isNeg = tr.type === 'expense' || tr.type === 'savings_withdraw';
-                  return (
-                    <tr key={tr.id} className="pdf-movement-row">
-                      <td style={{ whiteSpace: 'nowrap' }}>{tr.date}</td>
-                      <td>
-                        <strong>{tr.desc}</strong>
-                        {tr.note && <div className="pdf-row-note">{tr.note}</div>}
-                      </td>
-                      <td>
-                        <span className="pill-tag">{tr.category || 'Otros'}</span>
-                      </td>
-                      <td>
-                        <span className="money-cur-pill compact" style={{ background: meta.softBg, color: meta.tint }}>
-                          {meta.flag} {meta.short}
-                        </span>
-                        <span className={`pdf-type-pill ${badge.cls}`}>{badge.label}</span>
-                      </td>
-                      <td className={`pdf-col-bold ${isNeg ? 'pdf-col-danger' : 'pdf-col-savings'}`} style={{ whiteSpace: 'nowrap' }}>
-                        {isNeg ? '-' : '+'}
-                        {formatCurrency(tr.amount, cur)}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="delete-btn"
-                          onClick={() => onDeleteTransaction(tr.id)}
-                          aria-label="Eliminar movimiento"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Bottom Spreadsheet Download Card (Excel .xlsx with exact 4 PDF tables + CSV) */}
+      {/* Bottom Spreadsheet Download Card (Excel .xlsx with 4 formatted sheets + CSV) */}
       <section className="glass-card money-export-card">
         <div className="money-export-info">
           <img src={SPRITES.letters} alt="Snoopy hoja de cálculo" className="money-export-sprite" />
@@ -1307,7 +1531,7 @@ export default function MoneyView({
             <h2>{isEs ? 'Descargar hoja de cálculo del periodo' : 'Download period spreadsheet'}</h2>
             <p>
               {isEs
-                ? 'Genera un archivo Excel (.xlsx) con las 4 tablas exactas del manual (Distribución General, Control Presupuesto, Resumen por Día y Movimientos), listo para Excel o Google Sheets.'
+                ? 'Genera un archivo Excel (.xlsx) con las 4 tablas (Distribución General con fechas, Control de Presupuesto, Resumen por Día y Movimientos), listo para Excel o Google Sheets.'
                 : 'Generates a 4-sheet Excel (.xlsx) workbook with all 4 control tables, ready for Excel or Google Sheets.'}
             </p>
           </div>

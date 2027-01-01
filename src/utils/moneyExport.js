@@ -35,28 +35,30 @@ export const CURRENCY_META = {
   },
 };
 
+export const PDF_EXPENSE_CATEGORY_ITEMS = [
+  { id: 'food', emoji: '🍽️', label: { es: 'Alimentación', en: 'Food' } },
+  { id: 'home', emoji: '🏠', label: { es: 'Vivienda y servicios', en: 'Housing & utilities' } },
+  { id: 'transport', emoji: '🚌', label: { es: 'Transporte', en: 'Transport' } },
+  { id: 'health', emoji: '🩺', label: { es: 'Salud', en: 'Health' } },
+  { id: 'leisure', emoji: '🎉', label: { es: 'Ocio y salidas', en: 'Leisure & outings' } },
+  { id: 'shopping', emoji: '🛍️', label: { es: 'Compras personales', en: 'Personal shopping' } },
+  { id: 'subs', emoji: '📱', label: { es: 'Suscripciones', en: 'Subscriptions' } },
+  { id: 'other', emoji: '✨', label: { es: 'Otros', en: 'Other' } },
+];
+
 export const PDF_EXPENSE_CATEGORIES = {
-  es: [
-    'Alimentación',
-    'Vivienda y servicios',
-    'Transporte',
-    'Salud',
-    'Ocio y salidas',
-    'Compras personales',
-    'Suscripciones',
-    'Otros',
-  ],
-  en: [
-    'Food',
-    'Housing & utilities',
-    'Transport',
-    'Health',
-    'Leisure & outings',
-    'Personal shopping',
-    'Subscriptions',
-    'Other',
-  ],
+  es: PDF_EXPENSE_CATEGORY_ITEMS.map((c) => c.label.es),
+  en: PDF_EXPENSE_CATEGORY_ITEMS.map((c) => c.label.en),
 };
+
+export function getCategoryEmoji(categoryName = '') {
+  const lower = String(categoryName || '').trim().toLowerCase();
+  const found = PDF_EXPENSE_CATEGORY_ITEMS.find(
+    (item) =>
+      item.label.es.toLowerCase() === lower || item.label.en.toLowerCase() === lower
+  );
+  return found ? found.emoji : '✨';
+}
 
 export function normalizeCurrency(cur) {
   return CURRENCIES.includes(cur) ? cur : 'USD';
@@ -112,6 +114,7 @@ export function formatPeriodLabel(period, months, lang = 'es') {
 /**
  * Computes all 4 PDF control tables strictly for the user's selected period (startDate..endDate).
  * Protected-savings rule:
+ *  - Each currency has initialBalance, initialDate, savings (protected), and auto spendBudget = initialBalance - savings.
  *  - Regular expenses (`type === 'expense'`) ONLY deduct from Para Gastar (Disponible), NEVER from Ahorros.
  *  - Income (`type === 'income'`) adds to Para Gastar (Disponible) and Presupuesto Inicial del periodo.
  *  - Explicit savings movements (`type === 'savings_add'` / `type === 'savings_withdraw'`) adjust Ahorros explicitly.
@@ -128,8 +131,16 @@ export function computePeriodControlData(transactions = [], moneyPeriod) {
     };
     const items = periodTx.filter((tr) => normalizeCurrency(tr.currency) === cur);
 
-    const baseSavings = Math.max(0, Number(baseCfg.savings) || 0);
-    const baseSpendBudget = Math.max(0, Number(baseCfg.spendBudget) || 0);
+    const hasExplicitInit =
+      baseCfg.initialBalance !== undefined && baseCfg.initialBalance !== null;
+    const rawSavings = Math.max(0, Number(baseCfg.savings) || 0);
+    const rawSpend = Math.max(0, Number(baseCfg.spendBudget) || 0);
+    const baseInitialBalance = hasExplicitInit
+      ? Math.max(0, Number(baseCfg.initialBalance) || 0)
+      : Number((rawSavings + rawSpend).toFixed(2));
+    const baseSavings = Math.min(baseInitialBalance, rawSavings);
+    const baseSpendBudget = Math.max(0, Number((baseInitialBalance - baseSavings).toFixed(2)));
+    const initialDate = baseCfg.initialDate || '';
 
     const extraIncomeSpend = items
       .filter((tr) => tr.type === 'income')
@@ -150,7 +161,7 @@ export function computePeriodControlData(transactions = [], moneyPeriod) {
     const currentSavings = Math.max(0, baseSavings + savingsAdded - savingsWithdrawn);
     const spendBudgetInitial = baseSpendBudget + extraIncomeSpend;
     const spendRemaining = spendBudgetInitial - totalSpent;
-    const totalInitial = baseSavings + spendBudgetInitial;
+    const totalInitial = baseInitialBalance + extraIncomeSpend;
     const totalUpdated = currentSavings + spendRemaining;
 
     const spendUsedPct =
@@ -161,12 +172,15 @@ export function computePeriodControlData(transactions = [], moneyPeriod) {
           : 0;
 
     const savingsSharePct =
-      totalInitial > 0 ? Math.round((currentSavings / totalInitial) * 100) : 0;
+      baseInitialBalance > 0 ? Math.round((baseSavings / baseInitialBalance) * 100) : 0;
 
     accounts[cur] = {
       currency: cur,
+      initialDate,
+      baseInitialBalance,
       baseSavings,
       baseSpendBudget,
+      extraIncomeSpend,
       currentSavings,
       spendBudgetInitial,
       totalSpent,
@@ -244,9 +258,10 @@ export async function downloadPeriodExcel({
   ];
   const t1Header = [
     { value: isEs ? 'Cuenta / Moneda' : 'Account / Currency', ...headerStyle },
+    { value: isEs ? 'Fecha Saldo Inicial' : 'Initial Balance Date', ...headerStyle },
+    { value: isEs ? 'Saldo Inicial' : 'Initial Balance', ...headerStyle },
     { value: isEs ? 'Ahorros' : 'Savings', ...headerStyle },
     { value: isEs ? 'Para Gastar (Disponible)' : 'Available to Spend', ...headerStyle },
-    { value: isEs ? 'Total Inicial' : 'Initial Total', ...headerStyle },
     { value: isEs ? 'Total Actualizado' : 'Updated Total', ...headerStyle },
   ];
   const t1Rows = CURRENCIES.map((cur) => {
@@ -254,6 +269,8 @@ export async function downloadPeriodExcel({
     const fmt = cur === 'COP' ? '#,##0' : '#,##0.00';
     return [
       { value: CURRENCY_META[cur].accountName[lang], fontWeight: 'bold' },
+      { value: a.initialDate || '—', align: 'center' },
+      { type: Number, value: Number(a.totalInitial.toFixed(2)), format: fmt },
       { type: Number, value: Number(a.currentSavings.toFixed(2)), format: fmt, color: '#1F7A6E' },
       {
         type: Number,
@@ -261,7 +278,6 @@ export async function downloadPeriodExcel({
         format: fmt,
         color: a.spendRemaining < 0 ? '#C43A4D' : '#2D4F8E',
       },
-      { type: Number, value: Number(a.totalInitial.toFixed(2)), format: fmt },
       { type: Number, value: Number(a.totalUpdated.toFixed(2)), format: fmt, fontWeight: 'bold' },
     ];
   });
@@ -373,7 +389,7 @@ export async function downloadPeriodExcel({
     {
       sheet: isEs ? '1. Distribución General' : '1. General Distribution',
       data: [t1Title, t1Header, ...t1Rows],
-      columns: [{ width: 26 }, { width: 18 }, { width: 24 }, { width: 18 }, { width: 20 }],
+      columns: [{ width: 26 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 24 }, { width: 20 }],
     },
     {
       sheet: isEs ? '2. Control Presupuesto' : '2. Budget Control',

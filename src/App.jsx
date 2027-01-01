@@ -73,7 +73,7 @@ export default function App() {
   );
   const { state } = store;
 
-  const todayKey = useMemo(() => formatDateKey(new Date()), []);
+  const todayKey = useMemo(() => formatDateKey(new Date(clockTick)), [clockTick]);
   const [activeTab, setActiveTab] = useState('today');
   const [dateKey, setDateKey] = useState(todayKey);
   const [settingsOpen, setSettingsOpen] = useState(false);
