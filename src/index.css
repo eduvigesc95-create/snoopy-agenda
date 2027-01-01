@@ -191,32 +191,47 @@ button {
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
   width: 100%;
   padding: 10px 14px;
   border-radius: var(--radius-pill);
   font-size: 0.92rem;
   font-weight: 500;
   color: var(--ink);
-  opacity: 0.84;
-  transition: all 0.2s ease;
+  opacity: 0.86;
+  transition: color 0.18s ease, opacity 0.18s ease, background 0.18s ease;
   text-align: left;
 }
 
-.nav-item:hover {
+.nav-item-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  z-index: 0;
+}
+
+.nav-item:hover:not(.active) {
   opacity: 1;
   background: var(--accent-soft);
-  transform: translateX(2px);
 }
 
 .nav-item.active {
   opacity: 1;
-  background: var(--accent);
+  background: transparent;
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
 }
 
 .nav-item svg {
@@ -2710,13 +2725,27 @@ textarea {
   }
 
   .mobile-tab-icon-wrap {
-    width: 34px;
-    height: 28px;
+    position: relative;
+    width: 40px;
+    height: 30px;
     border-radius: 999px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.2s ease, transform 0.2s ease;
+  }
+
+  .mobile-tab-active-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    z-index: 0;
+  }
+
+  .mobile-tab-icon-svg {
+    position: relative;
+    z-index: 1;
   }
 
   .mobile-tab-btn.active {
@@ -2725,10 +2754,7 @@ textarea {
   }
 
   .mobile-tab-btn.active .mobile-tab-icon-wrap {
-    background: var(--accent);
     color: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   }
 }
 
@@ -5103,4 +5129,1262 @@ textarea {
     font-size: 0.77rem;
   }
 }
+
+/* ==========================================================================
+   Animate UI — Natural Spring Micro-Interactions & Interactive Primitives
+   ========================================================================== */
+.btn-primary,
+.btn-soft,
+.icon-mini-btn,
+.lang-pill,
+.mood-chip,
+.money-cur-choice-btn,
+.money-cat-chip-btn,
+.money-entry-tab,
+.money-cal-day,
+.theme-choice-card,
+.theme-apply-btn,
+.theme-mini-slot-btn,
+.delete-btn {
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.btn-primary:active:not(:disabled),
+.btn-soft:active:not(:disabled),
+.icon-mini-btn:active:not(:disabled),
+.lang-pill:active:not(:disabled),
+.mood-chip:active:not(:disabled),
+.money-cur-choice-btn:active:not(:disabled),
+.money-cat-chip-btn:active:not(:disabled),
+.money-entry-tab:active:not(:disabled),
+.theme-apply-btn:active:not(:disabled),
+.theme-mini-slot-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Animate UI Switch */
+.aui-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(118, 108, 134, 0.26);
+  border: 1px solid rgba(40, 28, 48, 0.1);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.aui-switch-md {
+  width: 48px;
+  height: 28px;
+}
+
+.aui-switch-sm {
+  width: 38px;
+  height: 22px;
+  padding: 2.5px;
+}
+
+.aui-switch.is-checked {
+  justify-content: flex-end;
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(34, 20, 44, 0.18);
+}
+
+.aui-switch.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aui-switch-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(18, 12, 28, 0.24);
+}
+
+.aui-switch-sm .aui-switch-thumb {
+  height: 16px;
+}
+
+.aui-switch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Animate UI Checkbox */
+.aui-checkbox {
+  position: relative;
+  overflow: visible;
+}
+
+.aui-checkbox-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* Animate UI Sliding Tabs */
+.aui-tabs-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid var(--surface-border);
+  box-shadow: var(--shadow-card);
+}
+
+.aui-tab-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  transition: color 0.18s ease;
+}
+
+.aui-tab-trigger:hover:not(.is-active) {
+  color: var(--ink);
+}
+
+.aui-tab-trigger.is-active {
+  color: #ffffff;
+}
+
+.aui-tab-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 5px 14px rgba(34, 20, 44, 0.18);
+  z-index: 0;
+}
+
+.aui-tab-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.aui-tab-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.checklist-aui-tabs {
+  margin-bottom: 12px;
+}
+
+/* Animate UI Accordion */
+.aui-accordion {
+  border-radius: 16px;
+  border: 1.5px solid var(--surface-border);
+  background: rgba(255, 255, 255, 0.76);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.aui-accordion.is-open {
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgba(34, 20, 44, 0.08);
+}
+
+.aui-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.aui-accordion-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.aui-accordion-left strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.aui-accordion-left span {
+  display: block;
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.aui-accordion-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.aui-accordion-chevron {
+  display: inline-flex;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.aui-accordion-body {
+  padding: 0 15px 14px;
+  border-top: 1px dashed var(--surface-border);
+  padding-top: 11px;
+}
+
+/* Animate UI Bottom Sheet Drawer */
+.aui-modal-overlay.is-sheet {
+  align-items: flex-end;
+  padding: 14px;
+}
+
+.aui-sheet-box {
+  width: 100%;
+  max-width: 720px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 26px;
+  background: var(--surface-strong);
+  border: 1.5px solid var(--surface-border);
+  box-shadow: 0 24px 64px rgba(18, 12, 30, 0.28);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Flo-Style Menstrual Cycle Tracker (Ciclo Menstrual)
+   ========================================================================== */
+.cycle-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cycle-header-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.cycle-mode-chip,
+.cycle-anon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.cycle-anon-chip {
+  background: rgba(58, 42, 82, 0.12);
+  color: var(--ink);
+}
+
+/* Onboarding / Goal Setup */
+.cycle-setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1.5px solid var(--accent);
+}
+
+.cycle-setup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cycle-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cycle-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 2px solid var(--surface-border);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ink);
+  text-align: left;
+}
+
+.cycle-mode-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+}
+
+.cycle-mode-emoji {
+  font-size: 1.15rem;
+}
+
+.cycle-mode-focus {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.cycle-mode-desc {
+  margin: 0;
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.cycle-setup-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cycle-setup-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Sub-Nav Controls */
+.cycle-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cycle-top-right-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cycle-tab-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Hero Cycle Ring */
+.cycle-ring-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.cycle-ring-visual {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto;
+}
+
+.cycle-ring-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 18px rgba(184, 34, 96, 0.14));
+}
+
+.cycle-ring-center {
+  position: absolute;
+  inset: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+.cycle-ring-badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.67rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cycle-ring-title {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  line-height: 1.12;
+  color: var(--ink);
+}
+
+.cycle-ring-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
+.cycle-hero-actions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cycle-chance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cycle-chance-pill.is-low {
+  background: rgba(98, 68, 86, 0.1);
+  color: var(--ink);
+}
+
+.cycle-chance-pill.is-medium {
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+}
+
+.cycle-chance-pill.is-high {
+  background: rgba(13, 148, 136, 0.22);
+  color: #0c5e58;
+  font-weight: 700;
+}
+
+.cycle-chance-pill.is-pregnancy {
+  background: rgba(139, 92, 246, 0.14);
+  color: #6d28d9;
+}
+
+.cycle-phase-mini-box {
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1.5px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cycle-phase-mini-box strong {
+  font-size: 0.92rem;
+}
+
+.cycle-phase-mini-box p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.cycle-phase-tip {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.cycle-hero-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cycle-period-cta.is-active-period {
+  background: #9f1239;
+}
+
+/* KPI Row */
+.cycle-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cycle-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+}
+
+.cycle-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.cycle-kpi-val {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  color: var(--ink);
+}
+
+.cycle-kpi-sub {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.cycle-card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cycle-empty-today {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px dashed var(--surface-border);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.cycle-today-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cycle-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid var(--surface-border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cycle-summary-chip.is-period {
+  background: rgba(217, 56, 96, 0.14);
+  border-color: rgba(217, 56, 96, 0.36);
+  color: #a61e44;
+}
+
+.cycle-summary-chip.is-fertile {
+  background: rgba(13, 148, 136, 0.14);
+  border-color: rgba(13, 148, 136, 0.36);
+  color: #0d6e66;
+}
+
+.cycle-summary-chip.is-mood {
+  background: rgba(139, 92, 246, 0.13);
+  border-color: rgba(139, 92, 246, 0.34);
+  color: #5b21b6;
+}
+
+.cycle-today-note {
+  width: 100%;
+  margin: 4px 0 0;
+  font-size: 0.83rem;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* Flo Visual Calendar (Solid red drops, Dashed red drops, Turquoise fertile, Dashed ovulation circle) */
+.cycle-cal-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cycle-cal-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cycle-cal-switch-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cycle-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.cycle-cal-day {
+  position: relative;
+  min-height: 52px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.cycle-cal-day.is-today {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Confirmed period: solid red drop & solid crimson border */
+.cycle-cal-day.is-confirmed-period {
+  background: rgba(217, 56, 96, 0.16);
+  border: 2px solid #d93860;
+  color: #9b1c40;
+}
+
+/* Predicted period: dashed crimson border */
+.cycle-cal-day.is-predicted-period {
+  background: rgba(217, 56, 96, 0.08);
+  border: 2px dashed #d93860;
+  color: #a82046;
+}
+
+/* Fertile window: turquoise highlight */
+.cycle-cal-day.is-fertile {
+  background: rgba(13, 148, 136, 0.15);
+  border-color: rgba(13, 148, 136, 0.5);
+  color: #0d665f;
+}
+
+/* Estimated ovulation day: enclosed in a dashed turquoise circle */
+.cycle-cal-day.is-ovulation {
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.24);
+  border: 2.5px dashed #0d9488;
+  color: #084f49;
+  font-weight: 800;
+}
+
+.cycle-cal-num {
+  font-size: 0.86rem;
+  line-height: 1;
+}
+
+.cycle-drop-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #d93860;
+}
+
+.cycle-log-mini-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8b5cf6;
+}
+
+.cycle-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--surface-border);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cycle-cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cycle-legend-chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  display: inline-block;
+}
+
+.cycle-legend-chip.solid-red {
+  background: rgba(217, 56, 96, 0.25);
+  border: 2px solid #d93860;
+}
+
+.cycle-legend-chip.dashed-red {
+  background: rgba(217, 56, 96, 0.08);
+  border: 2px dashed #d93860;
+}
+
+.cycle-legend-chip.fertile-teal {
+  background: rgba(13, 148, 136, 0.22);
+  border: 2px solid #0d9488;
+}
+
+.cycle-legend-chip.ovulation-ring {
+  border-radius: 50%;
+  background: rgba(13, 148, 136, 0.24);
+  border: 2px dashed #0d9488;
+}
+
+.cycle-upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cycle-upcoming-card {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.77rem;
+}
+
+.cycle-up-period {
+  font-weight: 800;
+  color: #a61e44;
+}
+
+.cycle-up-fertile {
+  color: #0d665f;
+  font-weight: 600;
+}
+
+/* Patterns, Bars & BBT Curve */
+.cycle-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.cycle-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cycle-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+.cycle-bar-meta span {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.cycle-bar-track {
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(120, 110, 135, 0.14);
+  overflow: hidden;
+}
+
+.cycle-bar-total {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9f7aea, #63b3ed);
+  overflow: hidden;
+}
+
+.cycle-bar-bleed {
+  height: 100%;
+  background: linear-gradient(90deg, #d93860, #f472b6);
+}
+
+.cycle-bbt-chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid var(--surface-border);
+}
+
+.cycle-bbt-svg {
+  width: 100%;
+  min-width: 360px;
+  height: 140px;
+  color: var(--ink);
+}
+
+.cycle-patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cycle-pattern-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--surface-border);
+}
+
+.cycle-pattern-emoji {
+  font-size: 1.35rem;
+}
+
+.cycle-pattern-item strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.cycle-pattern-item span {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+}
+
+/* Guided Health Assistant & Insights */
+.cycle-assistant-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cycle-topic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid var(--surface-border);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cycle-topic-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.cycle-assistant-box {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1.5px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cycle-assistant-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cycle-assistant-opt {
+  width: 100%;
+  text-align: left;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid var(--surface-border);
+  color: var(--ink);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
+.cycle-assistant-opt.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.cycle-assistant-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(13, 148, 136, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.3);
+  color: #0b5751;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.cycle-accordions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cycle-phase-dot-lg {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cycle-feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.cycle-partner-code-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px dashed var(--accent);
+  font-size: 0.82rem;
+}
+
+.cycle-switches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.cycle-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cycle-switch-row strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.cycle-switch-row span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.cycle-contra-config {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--surface-border);
+}
+
+.cycle-mini-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cycle-pill-opt {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 1px solid var(--surface-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cycle-pill-opt.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.cycle-pin-setup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* PIN Lock Pad */
+.cycle-pin-lock-card {
+  max-width: 390px;
+  margin: 26px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 28px 24px;
+}
+
+.cycle-pin-lock-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cycle-pin-dots {
+  display: flex;
+  gap: 14px;
+  margin: 4px 0 8px;
+}
+
+.cycle-pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.cycle-pin-dot.filled {
+  background: var(--accent);
+  transform: scale(1.15);
+}
+
+.cycle-pin-dot.error {
+  border-color: #d63b43;
+  background: #d63b43;
+}
+
+.cycle-pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 66px);
+  gap: 10px;
+}
+
+.cycle-pin-key {
+  height: 54px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid var(--surface-border);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Quick Daily Log Sheet (+) */
+.cycle-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cycle-sheet-head h2 {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+}
+
+.cycle-sheet-scroll {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 4px;
+}
+
+.cycle-log-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cycle-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cycle-log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid var(--surface-border);
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cycle-log-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.cycle-log-chip.active.is-period {
+  background: #d93860;
+  border-color: #d93860;
+}
+
+.cycle-log-chip.active.is-fertile {
+  background: #0d9488;
+  border-color: #0d9488;
+}
+
+.cycle-log-chip.active.is-mood {
+  background: #7c3aed;
+  border-color: #7c3aed;
+}
+
+.cycle-log-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cycle-biometrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cycle-biometrics-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.cycle-sheet-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px dashed var(--surface-border);
+}
+
+@media (max-width: 980px) {
+  .cycle-modes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cycle-setup-inputs-grid,
+  .cycle-kpi-grid,
+  .cycle-upcoming-grid,
+  .cycle-patterns-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cycle-ring-layout {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .cycle-hero-actions-col {
+    align-items: center;
+  }
+
+  .cycle-log-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .cycle-biometrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cycle-modes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cycle-cal-day {
+    min-height: 44px;
+  }
+
+  .aui-sheet-box {
+    padding: 16px;
+    border-radius: 22px;
+  }
+}
+
 

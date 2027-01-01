@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Pencil,
   Flame,
-  Check,
   Trash2,
   Star,
   Clock,
@@ -14,11 +13,19 @@ import {
   ListChecks,
   Smartphone,
   CalendarCheck,
+  Droplets,
 } from 'lucide-react';
 import MountainScene from './MountainScene';
 import { getGreetingPeriod } from '../data/themes';
 import { SPRITES } from '../assets/sprites';
 import { downloadPhoneCalendarAlarm } from '../utils/calendarExport';
+import { computeCycleAnalytics, PHASE_DETAILS } from '../utils/cycleEngine';
+import {
+  SpringButton,
+  SpringCheckbox,
+  SpringSwitch,
+  SpringTabs,
+} from './ui/AnimateUI';
 import {
   parseDateKey,
   shiftDateKey,
@@ -405,28 +412,43 @@ export default function TodayView({
         </section>
       )}
 
-      {/* Monthly Reset Banner Card */}
-      <section className="glass-card reset-banner">
-        <div className="reset-banner-left">
-          <img
-            src={SPRITES.spa}
-            alt="Snoopy reset spa"
-            className="reset-banner-mini"
-          />
-          <div>
-            <h2>{t.monthlyResetTitle(currentMonthName)}</h2>
-            <p>{t.monthlyResetSub(nextMonthName)}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          id="btn-begin-reset"
-          className="btn-primary"
-          onClick={onGoToReset}
-        >
-          {t.begin}
-        </button>
-      </section>
+      {/* Menstrual Cycle Live Banner Card */}
+      {(() => {
+        const cyc = computeCycleAnalytics(state.menstrualCycle, dateKey);
+        const phaseMeta = PHASE_DETAILS[cyc.todayStatus.phase] || PHASE_DETAILS.unknown;
+        const cycleSub = state.menstrualCycle?.privacy?.pinEnabled
+          ? isEs
+            ? 'Tu diario de ciclo está protegido con PIN.'
+            : 'Your cycle diary is PIN-protected.'
+          : cyc.anchorStart
+            ? isEs
+              ? `${phaseMeta.title.es} · Día ${cyc.todayStatus.cycleDay || 1} del ciclo${cyc.todayStatus.daysUntilNextPeriod > 0 ? ` · Período en ${cyc.todayStatus.daysUntilNextPeriod} días` : ''}`
+              : `${phaseMeta.title.en} · Cycle day ${cyc.todayStatus.cycleDay || 1}${cyc.todayStatus.daysUntilNextPeriod > 0 ? ` · Period in ${cyc.todayStatus.daysUntilNextPeriod} days` : ''}`
+            : t.monthlyResetSub(nextMonthName);
+        return (
+          <section className="glass-card reset-banner">
+            <div className="reset-banner-left">
+              <img
+                src={SPRITES.spa}
+                alt="Snoopy ciclo menstrual"
+                className="reset-banner-mini"
+              />
+              <div>
+                <h2>{t.monthlyResetTitle(currentMonthName)}</h2>
+                <p>{cycleSub}</p>
+              </div>
+            </div>
+            <SpringButton
+              id="btn-begin-reset"
+              className="btn-primary"
+              onClick={onGoToReset}
+            >
+              <Droplets size={15} />
+              {t.begin}
+            </SpringButton>
+          </section>
+        );
+      })()}
 
       {/* Two-Column Action Cards: Today's Priority + Quick Add */}
       <div className="today-two-col">
@@ -435,8 +457,7 @@ export default function TodayView({
           <h2 className="card-title">
             <span>{t.todaysPriority}</span>
             {dayRecord.priority && !editingPriority && (
-              <button
-                type="button"
+              <SpringButton
                 className="btn-soft"
                 onClick={() => {
                   setPriorityDraft(dayRecord.priority.text);
@@ -444,20 +465,17 @@ export default function TodayView({
                 }}
               >
                 {t.edit}
-              </button>
+              </SpringButton>
             )}
           </h2>
 
           {dayRecord.priority && !editingPriority ? (
             <div className={`priority-active-box ${dayRecord.priority.done ? 'done' : ''}`}>
-              <button
-                type="button"
-                className={`check-circle ${dayRecord.priority.done ? 'checked' : ''}`}
-                onClick={() => onTogglePriority(dateKey)}
-                aria-label="Completar prioridad"
-              >
-                {dayRecord.priority.done && <Check size={14} strokeWidth={3} />}
-              </button>
+              <SpringCheckbox
+                checked={Boolean(dayRecord.priority.done)}
+                onToggle={() => onTogglePriority(dateKey)}
+                ariaLabel="Completar prioridad"
+              />
               <span className="task-text">{dayRecord.priority.text}</span>
               <span className="task-tag">
                 <Star size={11} style={{ marginRight: 3, verticalAlign: -1 }} />
@@ -474,9 +492,9 @@ export default function TodayView({
                 value={priorityDraft}
                 onChange={(e) => setPriorityDraft(e.target.value)}
               />
-              <button type="submit" id="btn-set-priority" className="btn-primary">
+              <SpringButton type="submit" id="btn-set-priority" className="btn-primary">
                 {t.set}
-              </button>
+              </SpringButton>
             </form>
           )}
         </section>
@@ -505,9 +523,9 @@ export default function TodayView({
                 <option value="tomorrow">{t.whenOptions.tomorrow}</option>
                 <option value="week">{t.whenOptions.week}</option>
               </select>
-              <button type="submit" id="btn-add-todo" className="btn-primary">
+              <SpringButton type="submit" id="btn-add-todo" className="btn-primary">
                 {t.add}
-              </button>
+              </SpringButton>
             </div>
             <div className="quick-extras-row">
               <label className="quick-time-chip">
@@ -521,16 +539,17 @@ export default function TodayView({
                   aria-label={isEs ? 'Hora opcional' : 'Optional time'}
                 />
               </label>
-              <label className="quick-reminder-chip">
-                <input
+              <div className="quick-reminder-chip">
+                <SpringSwitch
                   id="check-quick-reminder"
-                  type="checkbox"
+                  size="sm"
                   checked={quickReminder}
-                  onChange={(e) => handleToggleQuickReminder(e.target.checked)}
+                  onCheckedChange={(checked) => handleToggleQuickReminder(checked)}
+                  ariaLabel={isEs ? 'Activar recordatorio' : 'Toggle reminder'}
                 />
                 <Bell size={13} />
                 <span>{isEs ? 'Recordatorio' : 'Reminder'}</span>
-              </label>
+              </div>
             </div>
           </form>
         </section>
@@ -552,15 +571,14 @@ export default function TodayView({
                 : 'Check off completed tasks and activities to help Snoopy climb the mountain.'}
             </p>
           </div>
-          <button
-            type="button"
+          <SpringButton
             id="btn-open-calendar-from-today"
             className="btn-soft"
             onClick={onGoToCalendar}
           >
             <CalendarDays size={15} />
             {isEs ? 'Agendar en Calendario' : 'Schedule in Calendar'}
-          </button>
+          </SpringButton>
         </div>
 
         {/* Live Mountain Climb Progress Bar */}
@@ -582,25 +600,21 @@ export default function TodayView({
           </div>
         </div>
 
-        {/* Filter Pills */}
+        {/* Animate UI Sliding Filter Pills */}
         {dayRecord.todos.length > 0 && (
-          <div className="checklist-filters" role="group">
-            {[
+          <SpringTabs
+            layoutId="today-checklist-filter"
+            value={checklistFilter}
+            onChange={setChecklistFilter}
+            className="checklist-aui-tabs"
+            ariaLabel={isEs ? 'Filtrar tareas' : 'Filter tasks'}
+            tabs={[
               { id: 'all', label: isEs ? 'Todas' : 'All' },
               { id: 'pending', label: isEs ? 'Pendientes' : 'Pending' },
               { id: 'reminders', label: isEs ? '🔔 Recordatorios' : '🔔 Reminders' },
               { id: 'done', label: isEs ? 'Realizadas' : 'Completed' },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className={`checklist-filter-btn ${checklistFilter === f.id ? 'active' : ''}`}
-                onClick={() => setChecklistFilter(f.id)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+            ]}
+          />
         )}
 
         {dayRecord.todos.length === 0 ? (
@@ -616,14 +630,11 @@ export default function TodayView({
           <div className="task-list">
             {filteredTodos.map((todo) => (
               <div key={todo.id} className={`task-row checklist-row ${todo.done ? 'done' : ''}`}>
-                <button
-                  type="button"
-                  className={`check-circle ${todo.done ? 'checked' : ''}`}
-                  onClick={() => onToggleTodo(dateKey, todo.id)}
-                  aria-label={todo.text}
-                >
-                  {todo.done && <Check size={14} strokeWidth={3} />}
-                </button>
+                <SpringCheckbox
+                  checked={Boolean(todo.done)}
+                  onToggle={() => onToggleTodo(dateKey, todo.id)}
+                  ariaLabel={todo.text}
+                />
                 <div className="cal-task-content">
                   <span className="task-text">{todo.text}</span>
                   {(todo.time || todo.reminder || todo.tag) && (

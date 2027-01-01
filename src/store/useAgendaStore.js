@@ -62,6 +62,35 @@ function createDefaultMoneyPeriod() {
   };
 }
 
+export function createDefaultMenstrualCycle() {
+  return {
+    onboarded: false,
+    mode: 'track', // 'track' | 'conceive' | 'pregnancy' | 'perimenopause'
+    lastPeriodStart: '',
+    dueDate: '',
+    cycleLength: 28,
+    periodLength: 5,
+    periodDays: [],
+    dailyLogs: {},
+    reminders: {
+      periodSoon: true,
+      periodDaysBefore: 2,
+      fertileWindow: true,
+      contraceptive: false,
+      contraceptiveType: 'pill',
+      contraceptiveTime: '21:00',
+      hydration: false,
+      morningBbt: false,
+    },
+    privacy: {
+      anonymousMode: false,
+      pinEnabled: false,
+      pinCode: '',
+    },
+    partnerCode: 'FLO-SNOOPY-2027',
+  };
+}
+
 function createInitialState(defaultUserName = 'Snoopy Lover') {
   const today = new Date();
   const year = today.getFullYear();
@@ -80,6 +109,7 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
       VES: { ...DEFAULT_MONEY_BUDGETS.VES },
     },
     moneyPeriod: createDefaultMoneyPeriod(),
+    menstrualCycle: createDefaultMenstrualCycle(),
     points: 0,
     updatedAt: 0,
     createdAt: Date.now(),
@@ -191,6 +221,97 @@ function sanitizeMoneyPeriod(rawPeriod) {
   };
 }
 
+function sanitizeMenstrualCycle(raw) {
+  const base = createDefaultMenstrualCycle();
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const validModes = ['track', 'conceive', 'pregnancy', 'perimenopause'];
+  const mode = validModes.includes(src.mode) ? src.mode : base.mode;
+  const lastPeriodStart = dateRe.test(String(src.lastPeriodStart || '')) ? src.lastPeriodStart : '';
+  const dueDate = dateRe.test(String(src.dueDate || '')) ? src.dueDate : '';
+  const cycleLength = Math.max(21, Math.min(45, Math.round(Number(src.cycleLength) || 28)));
+  const periodLength = Math.max(2, Math.min(10, Math.round(Number(src.periodLength) || 5)));
+  const periodDays = Array.isArray(src.periodDays)
+    ? [...new Set(src.periodDays.filter((d) => dateRe.test(String(d || ''))))].sort().slice(-365)
+    : [];
+
+  const rawLogs = src.dailyLogs && typeof src.dailyLogs === 'object' ? src.dailyLogs : {};
+  const dailyLogs = {};
+  Object.keys(rawLogs)
+    .filter((k) => dateRe.test(k))
+    .slice(-400)
+    .forEach((k) => {
+      const l = rawLogs[k] && typeof rawLogs[k] === 'object' ? rawLogs[k] : {};
+      dailyLogs[k] = {
+        flow: ['none', 'spotting', 'light', 'medium', 'heavy'].includes(l.flow) ? l.flow : 'none',
+        symptoms: Array.isArray(l.symptoms) ? l.symptoms.slice(0, 20) : [],
+        moods: Array.isArray(l.moods) ? l.moods.slice(0, 12) : [],
+        cervicalFluid: ['dry', 'sticky', 'creamy', 'watery', 'eggwhite'].includes(l.cervicalFluid)
+          ? l.cervicalFluid
+          : '',
+        ovulationTest: ['negative', 'positive', 'peak'].includes(l.ovulationTest)
+          ? l.ovulationTest
+          : '',
+        sexActivity: ['protected', 'unprotected', 'high_drive'].includes(l.sexActivity)
+          ? l.sexActivity
+          : '',
+        contraceptive: ['pill', 'ring', 'patch', 'injection', 'iud'].includes(l.contraceptive)
+          ? l.contraceptive
+          : '',
+        sleepHours:
+          l.sleepHours !== null && l.sleepHours !== undefined && l.sleepHours !== ''
+            ? Math.max(0, Math.min(24, Number(l.sleepHours) || 0))
+            : null,
+        waterGlasses:
+          l.waterGlasses !== null && l.waterGlasses !== undefined && l.waterGlasses !== ''
+            ? Math.max(0, Math.min(30, Math.round(Number(l.waterGlasses) || 0)))
+            : null,
+        weightKg:
+          l.weightKg !== null && l.weightKg !== undefined && l.weightKg !== ''
+            ? Math.max(20, Math.min(250, Number(l.weightKg) || 0))
+            : null,
+        bbt:
+          l.bbt !== null && l.bbt !== undefined && l.bbt !== ''
+            ? Math.max(34, Math.min(42, Number(l.bbt) || 0))
+            : null,
+        note: String(l.note || '').slice(0, 400),
+      };
+    });
+
+  const remSrc = src.reminders && typeof src.reminders === 'object' ? src.reminders : {};
+  const privSrc = src.privacy && typeof src.privacy === 'object' ? src.privacy : {};
+
+  return {
+    onboarded: Boolean(src.onboarded),
+    mode,
+    lastPeriodStart,
+    dueDate,
+    cycleLength,
+    periodLength,
+    periodDays,
+    dailyLogs,
+    reminders: {
+      periodSoon: remSrc.periodSoon !== undefined ? Boolean(remSrc.periodSoon) : base.reminders.periodSoon,
+      periodDaysBefore: Math.max(1, Math.min(7, Math.round(Number(remSrc.periodDaysBefore) || 2))),
+      fertileWindow:
+        remSrc.fertileWindow !== undefined ? Boolean(remSrc.fertileWindow) : base.reminders.fertileWindow,
+      contraceptive: Boolean(remSrc.contraceptive),
+      contraceptiveType: ['pill', 'ring', 'patch', 'injection'].includes(remSrc.contraceptiveType)
+        ? remSrc.contraceptiveType
+        : 'pill',
+      contraceptiveTime: String(remSrc.contraceptiveTime || '21:00').slice(0, 5),
+      hydration: Boolean(remSrc.hydration),
+      morningBbt: Boolean(remSrc.morningBbt),
+    },
+    privacy: {
+      anonymousMode: Boolean(privSrc.anonymousMode),
+      pinEnabled: Boolean(privSrc.pinEnabled),
+      pinCode: /^\d{4}$/.test(String(privSrc.pinCode || '')) ? String(privSrc.pinCode) : '',
+    },
+    partnerCode: String(src.partnerCode || base.partnerCode).slice(0, 32),
+  };
+}
+
 // Strip undefined values and enforce consistent agenda schema before persisting to Supabase
 function sanitizeAgendaData(state, createdAtFallback) {
   const cleanJson = JSON.parse(JSON.stringify(state));
@@ -226,6 +347,7 @@ function sanitizeAgendaData(state, createdAtFallback) {
     themeSchedule: validThemeSchedule,
     moneyBudgets: sanitizeMoneyBudgets(cleanJson.moneyBudgets),
     moneyPeriod: sanitizeMoneyPeriod(cleanJson.moneyPeriod),
+    menstrualCycle: sanitizeMenstrualCycle(cleanJson.menstrualCycle),
     points: safePoints,
     updatedAt: Math.max(0, Math.round(Number(cleanJson.updatedAt) || Date.now())),
     createdAt: Math.max(0, Math.round(Number(cleanJson.createdAt) || createdAtFallback || Date.now())),
@@ -940,6 +1062,144 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     [mutateState]
   );
 
+  const updateMenstrualCycle = useCallback(
+    (patch) => {
+      mutateState((prev) => {
+        const current = sanitizeMenstrualCycle(prev.menstrualCycle);
+        const merged = {
+          ...current,
+          ...patch,
+          reminders: patch.reminders
+            ? { ...current.reminders, ...patch.reminders }
+            : current.reminders,
+          privacy: patch.privacy
+            ? { ...current.privacy, ...patch.privacy }
+            : current.privacy,
+        };
+        return {
+          ...prev,
+          menstrualCycle: sanitizeMenstrualCycle(merged),
+        };
+      });
+    },
+    [mutateState]
+  );
+
+  const togglePeriodDay = useCallback(
+    (targetDateKey) => {
+      if (!targetDateKey) return;
+      mutateState((prev) => {
+        const current = sanitizeMenstrualCycle(prev.menstrualCycle);
+        const exists = current.periodDays.includes(targetDateKey);
+        const nextPeriodDays = exists
+          ? current.periodDays.filter((d) => d !== targetDateKey)
+          : [...current.periodDays, targetDateKey].sort();
+        const existingLog = current.dailyLogs[targetDateKey] || {};
+        const nextDailyLogs = {
+          ...current.dailyLogs,
+          [targetDateKey]: {
+            ...existingLog,
+            flow: exists ? 'none' : existingLog.flow && existingLog.flow !== 'none' ? existingLog.flow : 'medium',
+          },
+        };
+        const latestStart =
+          nextPeriodDays.length > 0 && (!current.lastPeriodStart || targetDateKey > current.lastPeriodStart)
+            ? targetDateKey
+            : current.lastPeriodStart;
+        return {
+          ...prev,
+          menstrualCycle: sanitizeMenstrualCycle({
+            ...current,
+            onboarded: true,
+            lastPeriodStart: exists ? current.lastPeriodStart : latestStart,
+            periodDays: nextPeriodDays,
+            dailyLogs: nextDailyLogs,
+          }),
+        };
+      });
+    },
+    [mutateState]
+  );
+
+  const logPeriodRange = useCallback(
+    (startDateKey, lengthDays) => {
+      if (!startDateKey) return;
+      mutateState((prev) => {
+        const current = sanitizeMenstrualCycle(prev.menstrualCycle);
+        const len = Math.max(1, Math.min(10, Math.round(Number(lengthDays) || current.periodLength || 5)));
+        const added = new Set(current.periodDays);
+        const nextDailyLogs = { ...current.dailyLogs };
+        for (let i = 0; i < len; i++) {
+          const dKey = shiftDateKey(startDateKey, i);
+          added.add(dKey);
+          const prevLog = nextDailyLogs[dKey] || {};
+          if (!prevLog.flow || prevLog.flow === 'none') {
+            nextDailyLogs[dKey] = { ...prevLog, flow: i === 0 || i === 1 ? 'medium' : 'light' };
+          }
+        }
+        return {
+          ...prev,
+          menstrualCycle: sanitizeMenstrualCycle({
+            ...current,
+            onboarded: true,
+            lastPeriodStart: startDateKey,
+            periodDays: [...added].sort(),
+            dailyLogs: nextDailyLogs,
+          }),
+        };
+      });
+    },
+    [mutateState]
+  );
+
+  const updateCycleDailyLog = useCallback(
+    (targetDateKey, logPatch) => {
+      if (!targetDateKey) return;
+      mutateState((prev) => {
+        const current = sanitizeMenstrualCycle(prev.menstrualCycle);
+        const prevLog = current.dailyLogs[targetDateKey] || {
+          flow: 'none',
+          symptoms: [],
+          moods: [],
+          cervicalFluid: '',
+          ovulationTest: '',
+          sexActivity: '',
+          contraceptive: '',
+          sleepHours: null,
+          waterGlasses: null,
+          weightKg: null,
+          bbt: null,
+          note: '',
+        };
+        const nextLog = { ...prevLog, ...logPatch };
+        let nextPeriodDays = [...current.periodDays];
+        if (logPatch.flow !== undefined) {
+          if (logPatch.flow && logPatch.flow !== 'none') {
+            if (!nextPeriodDays.includes(targetDateKey)) {
+              nextPeriodDays.push(targetDateKey);
+              nextPeriodDays.sort();
+            }
+          } else {
+            nextPeriodDays = nextPeriodDays.filter((d) => d !== targetDateKey);
+          }
+        }
+        return {
+          ...prev,
+          menstrualCycle: sanitizeMenstrualCycle({
+            ...current,
+            onboarded: true,
+            periodDays: nextPeriodDays,
+            dailyLogs: {
+              ...current.dailyLogs,
+              [targetDateKey]: nextLog,
+            },
+          }),
+        };
+      });
+    },
+    [mutateState]
+  );
+
   const addVisionItem = useCallback(
     (item) => {
       mutateState((prev) => ({
@@ -1014,6 +1274,10 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     updateMoneyPeriod,
     resetMoneyPeriod,
     updateReset,
+    updateMenstrualCycle,
+    togglePeriodDay,
+    logPeriodRange,
+    updateCycleDailyLog,
     addVisionItem,
     deleteVisionItem,
     exportBackup,

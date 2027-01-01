@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { Download, Upload, LogOut } from 'lucide-react';
 import { SPRITES } from '../assets/sprites';
+import { SpringModal, SpringButton } from './ui/AnimateUI';
 
 export default function SettingsModal({
+  open,
   state,
   session,
   t,
@@ -48,96 +50,93 @@ export default function SettingsModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src={SPRITES.heart} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />
-          <div>
-            <h2>{t.settingsTitle}</h2>
-            {session && (
-              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                {t.accountLabel}: {session.email}
-              </span>
-            )}
-          </div>
+    <SpringModal open={open} onClose={onClose} ariaLabel={t.settingsTitle}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <img src={SPRITES.heart} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />
+        <div>
+          <h2>{t.settingsTitle}</h2>
+          {session && (
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+              {t.accountLabel}: {session.email}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="field-group">
+          <label htmlFor="settings-name">{t.yourName}</label>
+          <input
+            id="settings-name"
+            type="text"
+            className="pill-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={28}
+          />
         </div>
 
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="field-group">
-            <label htmlFor="settings-name">{t.yourName}</label>
-            <input
-              id="settings-name"
-              type="text"
-              className="pill-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={28}
-            />
-          </div>
+        <div className="field-group">
+          <label htmlFor="settings-year">{t.agendaYear}</label>
+          <input
+            id="settings-year"
+            type="number"
+            className="pill-input"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            min="2020"
+            max="2099"
+          />
+        </div>
 
-          <div className="field-group">
-            <label htmlFor="settings-year">{t.agendaYear}</label>
-            <input
-              id="settings-year"
-              type="number"
-              className="pill-input"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              min="2020"
-              max="2099"
-            />
-          </div>
+        <div className="field-group">
+          <label htmlFor="settings-word">{t.wordOfYear}</label>
+          <input
+            id="settings-word"
+            type="text"
+            className="pill-input"
+            value={word}
+            onChange={(e) => setWord(e.target.value)}
+            maxLength={32}
+          />
+        </div>
 
-          <div className="field-group">
-            <label htmlFor="settings-word">{t.wordOfYear}</label>
-            <input
-              id="settings-word"
-              type="text"
-              className="pill-input"
-              value={word}
-              onChange={(e) => setWord(e.target.value)}
-              maxLength={32}
-            />
-          </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
+          <SpringButton className="btn-soft" onClick={onExportBackup}>
+            <Download size={15} /> {t.backupData}
+          </SpringButton>
+          <SpringButton className="btn-soft" onClick={() => fileRef.current?.click()}>
+            <Upload size={15} /> {t.restoreData}
+          </SpringButton>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+        </div>
+        {importMsg && <span style={{ fontSize: '0.82rem', color: 'var(--accent-text)' }}>{importMsg}</span>}
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
-            <button type="button" className="btn-soft" onClick={onExportBackup}>
-              <Download size={15} /> {t.backupData}
-            </button>
-            <button type="button" className="btn-soft" onClick={() => fileRef.current?.click()}>
-              <Upload size={15} /> {t.restoreData}
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json"
-              style={{ display: 'none' }}
-              onChange={handleFileChange}
-            />
-          </div>
-          {importMsg && <span style={{ fontSize: '0.82rem', color: 'var(--accent-text)' }}>{importMsg}</span>}
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
-            {session ? (
-              <button
-                type="button"
-                className="btn-soft"
-                onClick={() => {
-                  onClose();
-                  onLogout();
-                }}
-              >
-                <LogOut size={15} /> {t.logout}
-              </button>
-            ) : (
-              <span />
-            )}
-            <button type="submit" className="btn-primary">
-              {t.close}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
+          {session ? (
+            <SpringButton
+              className="btn-soft"
+              onClick={() => {
+                onClose();
+                onLogout();
+              }}
+            >
+              <LogOut size={15} /> {t.logout}
+            </SpringButton>
+          ) : (
+            <span />
+          )}
+          <SpringButton type="submit" className="btn-primary">
+            {t.close}
+          </SpringButton>
+        </div>
+      </form>
+    </SpringModal>
   );
 }

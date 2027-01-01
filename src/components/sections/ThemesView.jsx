@@ -1,5 +1,7 @@
+import { motion } from 'motion/react';
 import { Sunrise, Sun, Moon, Sparkles, Palette, Check, Clock } from 'lucide-react';
 import { COMPANIONS, DEFAULT_THEME_SCHEDULE } from '../../data/themes';
+import { SPRING_SNAPPY } from '../ui/motionTokens';
 
 const PERIOD_META = {
   morning: {
@@ -108,12 +110,15 @@ export default function ThemesView({
         </div>
 
         <div className="themes-mode-toggle" role="tablist" aria-label={s.modeTitle}>
-          <button
+          <motion.button
             type="button"
             id="btn-theme-mode-auto"
             role="tab"
             aria-selected={themeMode === 'auto'}
             className={`themes-mode-btn ${themeMode === 'auto' ? 'active' : ''}`}
+            whileHover={{ y: -2, scale: 1.01 }}
+            whileTap={{ scale: 0.97 }}
+            transition={SPRING_SNAPPY}
             onClick={() => handleSetMode('auto')}
           >
             <Sparkles size={16} />
@@ -121,14 +126,17 @@ export default function ThemesView({
               <strong>{s.autoMode}</strong>
               <span>{s.autoModeDesc}</span>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             id="btn-theme-mode-manual"
             role="tab"
             aria-selected={themeMode === 'manual'}
             className={`themes-mode-btn ${themeMode === 'manual' ? 'active' : ''}`}
+            whileHover={{ y: -2, scale: 1.01 }}
+            whileTap={{ scale: 0.97 }}
+            transition={SPRING_SNAPPY}
             onClick={() => handleSetMode('manual')}
           >
             <Palette size={16} />
@@ -136,7 +144,7 @@ export default function ThemesView({
               <strong>{s.manualMode}</strong>
               <span>{s.manualModeDesc}</span>
             </div>
-          </button>
+          </motion.button>
         </div>
       </section>
 

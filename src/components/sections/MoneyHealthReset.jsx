@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Plus, Trash2, Check } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Plus, Trash2 } from 'lucide-react';
 import { SPRITES } from '../../assets/sprites';
 import MoneyView from './MoneyView';
+import { SPRING_BOUNCY, SPRING_SNAPPY } from '../ui/motionTokens';
+import { SpringButton, SpringCheckbox } from '../ui/AnimateUI';
 
 export { MoneyView };
 
@@ -60,10 +63,14 @@ export function HealthView({
             {Array.from({ length: 8 }, (_, idx) => {
               const filled = (dayRecord.water || 0) > idx;
               return (
-                <button
+                <motion.button
                   key={idx}
                   type="button"
                   className={`water-cup ${filled ? 'filled' : ''}`}
+                  whileHover={{ scale: 1.1, y: -2 }}
+                  whileTap={{ scale: 0.86 }}
+                  animate={{ scale: filled ? 1.04 : 1 }}
+                  transition={SPRING_BOUNCY}
                   onClick={() =>
                     onUpdateDay(dateKey, {
                       water: dayRecord.water === idx + 1 ? idx : idx + 1,
@@ -72,7 +79,7 @@ export function HealthView({
                   aria-label={`Vaso ${idx + 1}`}
                 >
                   💧
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -111,15 +118,18 @@ export function HealthView({
         <h2 className="card-title">{s.mood}</h2>
         <div className="mood-row">
           {moods.map((m) => (
-            <button
+            <motion.button
               key={m.id}
               type="button"
               className={`mood-chip mood-chip-with-sprite ${dayRecord.mood === m.id ? 'active' : ''}`}
+              whileHover={{ scale: 1.04, y: -2 }}
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_SNAPPY}
               onClick={() => onUpdateDay(dateKey, { mood: m.id })}
             >
               <img src={m.sprite} alt="" className="mood-chip-sprite" />
               <span>{m.label}</span>
-            </button>
+            </motion.button>
           ))}
         </div>
       </section>
@@ -132,18 +142,24 @@ export function HealthView({
             const done = !!dayRecord.habitsDone?.[h.id];
             return (
               <div key={h.id} className={`task-row ${done ? 'done' : ''}`}>
-                <button
-                  type="button"
-                  className={`check-circle ${done ? 'checked' : ''}`}
-                  onClick={() => onToggleHabit(dateKey, h.id)}
-                >
-                  {done && <Check size={14} strokeWidth={3} />}
-                </button>
+                <SpringCheckbox
+                  checked={done}
+                  onToggle={() => onToggleHabit(dateKey, h.id)}
+                  ariaLabel={h.label}
+                />
                 <span>{h.emoji}</span>
                 <span className="task-text">{h.label}</span>
-                <button type="button" className="delete-btn" onClick={() => onDeleteHabit(h.id)} aria-label="Eliminar hábito">
+                <motion.button
+                  type="button"
+                  className="delete-btn"
+                  whileHover={{ scale: 1.12 }}
+                  whileTap={{ scale: 0.88 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={() => onDeleteHabit(h.id)}
+                  aria-label="Eliminar hábito"
+                >
                   <Trash2 size={15} />
-                </button>
+                </motion.button>
               </div>
             );
           })}
@@ -156,122 +172,11 @@ export function HealthView({
             value={habitDraft}
             onChange={(e) => setHabitDraft(e.target.value)}
           />
-          <button type="submit" className="btn-primary">
+          <SpringButton type="submit" className="btn-primary">
             <Plus size={16} /> {t.add}
-          </button>
+          </SpringButton>
         </form>
       </section>
-    </div>
-  );
-}
-
-/* ===================== MONTHLY RESET VIEW ===================== */
-export function ResetView({ state, dateKey, t, onUpdateReset }) {
-  const s = t.sections.reset;
-  const dt = parseDateKey(dateKey);
-  const [selectedMonth, setSelectedMonth] = useState(dt.getMonth());
-  const monthKey = `${state.year}-${String(selectedMonth + 1).padStart(2, '0')}`;
-  const resetRec = state.resets?.[monthKey] || { wins: '', lessons: '', focus: '', checklist: {} };
-
-  const ritualItems =
-    state.lang === 'es'
-      ? [
-          { id: 'r1', label: 'Ordenar mi escritorio y notas digitales' },
-          { id: 'r2', label: 'Revisar mis metas y celebrar avances' },
-          { id: 'r3', label: 'Revisar gastos y ahorros del mes' },
-          { id: 'r4', label: 'Definir mis 3 prioridades del próximo mes' },
-          { id: 'r5', label: 'Tomarme un café o té en calma con Snoopy ☕' },
-        ]
-      : [
-          { id: 'r1', label: 'Tidy desk and digital workspace' },
-          { id: 'r2', label: 'Review goals and celebrate progress' },
-          { id: 'r3', label: 'Check monthly budget and savings' },
-          { id: 'r4', label: 'Choose top 3 priorities for next month' },
-          { id: 'r5', label: 'Enjoy a calm coffee or tea moment ☕' },
-        ];
-
-  return (
-    <div className="section-page">
-      <div className="page-header">
-        <div>
-          <h1>
-            {s.title} · {t.months[selectedMonth]}
-          </h1>
-          <p>{s.sub}</p>
-        </div>
-        <img src={SPRITES.spa} alt="Snoopy reset spa" className="page-header-sprite" />
-      </div>
-
-      {/* Month Pill Bar */}
-      <div className="mood-row">
-        {t.months.map((mName, idx) => (
-          <button
-            key={mName}
-            type="button"
-            className={`mood-chip ${selectedMonth === idx ? 'active' : ''}`}
-            onClick={() => setSelectedMonth(idx)}
-          >
-            {mName.slice(0, 3)}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid-2">
-        <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="field-group">
-            <label>{s.wins}</label>
-            <textarea
-              className="soft-textarea"
-              value={resetRec.wins}
-              onChange={(e) => onUpdateReset(monthKey, { wins: e.target.value })}
-              placeholder="..."
-            />
-          </div>
-          <div className="field-group">
-            <label>{s.lessons}</label>
-            <textarea
-              className="soft-textarea"
-              value={resetRec.lessons}
-              onChange={(e) => onUpdateReset(monthKey, { lessons: e.target.value })}
-              placeholder="..."
-            />
-          </div>
-          <div className="field-group">
-            <label>{s.focus}</label>
-            <textarea
-              className="soft-textarea"
-              value={resetRec.focus}
-              onChange={(e) => onUpdateReset(monthKey, { focus: e.target.value })}
-              placeholder="..."
-            />
-          </div>
-        </section>
-
-        <section className="glass-card">
-          <h2 className="card-title">{s.checklist}</h2>
-          <div className="task-list">
-            {ritualItems.map((item) => {
-              const checked = !!resetRec.checklist?.[item.id];
-              return (
-                <div key={item.id} className={`task-row ${checked ? 'done' : ''}`}>
-                  <button
-                    type="button"
-                    className={`check-circle ${checked ? 'checked' : ''}`}
-                    onClick={() =>
-                      onUpdateReset(monthKey, {
-                        checklist: { ...(resetRec.checklist || {}), [item.id]: !checked },
-                      })
-                    }
-                  >
-                    {checked && <Check size={14} strokeWidth={3} />}
-                  </button>
-                  <span className="task-text">{item.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
     </div>
   );
 }

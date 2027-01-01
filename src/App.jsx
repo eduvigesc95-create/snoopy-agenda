@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import { Menu } from 'lucide-react';
 import { COMPANIONS, resolveSkyMode, resolveActiveTheme } from './data/themes';
 import { TRANSLATIONS } from './data/i18n';
@@ -17,6 +18,7 @@ import MobileBottomNav from './components/MobileBottomNav';
 import TodayView from './components/TodayView';
 import SettingsModal from './components/SettingsModal';
 import ReminderToast from './components/ReminderToast';
+import { SpringPage } from './components/ui/AnimateUI';
 import {
   JourneyView,
   GoalsView,
@@ -25,7 +27,6 @@ import {
 import {
   MoneyView,
   HealthView,
-  ResetView,
 } from './components/sections/MoneyHealthReset';
 import {
   CalendarView,
@@ -33,6 +34,7 @@ import {
   VisionView,
 } from './components/sections/CalendarYearVision';
 import ThemesView from './components/sections/ThemesView';
+import CycleView from './components/sections/CycleView';
 
 export default function App() {
   const [session, setSession] = useState(() => getActiveSession());
@@ -272,234 +274,239 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`agenda-shell ${sky.isDark ? 'is-night' : ''}`}
-      style={cssVars}
-    >
-      <div className="agenda-bg-pattern" aria-hidden="true" />
+    <MotionConfig reducedMotion="user">
+      <div
+        className={`agenda-shell ${sky.isDark ? 'is-night' : ''}`}
+        style={cssVars}
+      >
+        <div className="agenda-bg-pattern" aria-hidden="true" />
 
-      {/* Mobile Top Bar */}
-      <header className="mobile-topbar">
-        <button
-          type="button"
-          className="icon-mini-btn"
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label="Abrir menú"
-        >
-          <Menu size={20} />
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img
-            src={companion.sprite}
-            alt="Snoopy"
-            style={{ width: 28, height: 28, objectFit: 'contain' }}
-          />
-          <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1rem' }}>
-            Snoopy {state.year}
-          </strong>
-        </div>
-        <button
-          type="button"
-          className="lang-pill"
-          onClick={() => store.updateSettings({ lang: state.lang === 'es' ? 'en' : 'es' })}
-        >
-          {state.lang.toUpperCase()}
-        </button>
-      </header>
-
-      {/* Left Sidebar */}
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        year={state.year}
-        companion={companion}
-        t={t}
-        lang={state.lang}
-        onToggleLang={() =>
-          store.updateSettings({ lang: state.lang === 'es' ? 'en' : 'es' })
-        }
-        onOpenSettings={() => setSettingsOpen(true)}
-        savePulse={store.savePulse}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-        session={session}
-        onLogout={handleLogout}
-        syncStatus={store.syncStatus}
-        onRetrySync={store.pullFromCloud}
-      />
-
-      {/* Active Page Canvas */}
-      <main className="main-canvas">
-        <div key={activeTab} className="page-transition-wrap">
-          {activeTab === 'today' && (
-            <TodayView
-              state={state}
-              dateKey={dateKey}
-              onChangeDateKey={setDateKey}
-              dayRecord={dayRecord}
-              streak={streak}
-              level={level}
-              resolvedSky={resolvedSky}
-              companion={companion}
-              sky={sky}
-              t={t}
-              onUpdateSettings={store.updateSettings}
-              onSetPriority={store.setPriority}
-              onTogglePriority={store.togglePriority}
-              onAddTodo={handleAddTodoWithPush}
-              onUpdateTodo={handleUpdateTodoWithPush}
-              onToggleTodo={handleToggleTodoWithPush}
-              onDeleteTodo={handleDeleteTodoWithPush}
-              onGoToReset={() => setActiveTab('reset')}
-              onGoToCalendar={() => setActiveTab('calendar')}
-              onOpenSettings={() => setSettingsOpen(true)}
-              notificationPermission={reminders.permission}
-              isIosInstallNeeded={reminders.isIosInstallNeeded}
-              notificationStatus={reminders.statusMessage}
-              pushReady={reminders.pushReady}
-              vapidConfigured={reminders.vapidConfigured}
-              scheduledReady={reminders.scheduledReady}
-              bgTestPending={reminders.bgTestPending}
-              onRequestNotificationPermission={reminders.requestPermission}
-              onTestReminder={reminders.triggerTestReminder}
-              onTestClosedApp={reminders.triggerClosedAppTest}
+        {/* Mobile Top Bar */}
+        <header className="mobile-topbar">
+          <button
+            type="button"
+            className="icon-mini-btn"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menú"
+          >
+            <Menu size={20} />
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <img
+              src={companion.sprite}
+              alt="Snoopy"
+              style={{ width: 28, height: 28, objectFit: 'contain' }}
             />
-          )}
+            <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1rem' }}>
+              Snoopy {state.year}
+            </strong>
+          </div>
+          <button
+            type="button"
+            className="lang-pill"
+            onClick={() => store.updateSettings({ lang: state.lang === 'es' ? 'en' : 'es' })}
+          >
+            {state.lang.toUpperCase()}
+          </button>
+        </header>
 
-          {activeTab === 'journey' && (
-            <JourneyView
-              state={state}
-              todayKey={todayKey}
-              streak={streak}
-              level={level}
-              t={t}
-            />
-          )}
+        {/* Left Sidebar */}
+        <Sidebar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          year={state.year}
+          companion={companion}
+          t={t}
+          lang={state.lang}
+          onToggleLang={() =>
+            store.updateSettings({ lang: state.lang === 'es' ? 'en' : 'es' })
+          }
+          onOpenSettings={() => setSettingsOpen(true)}
+          savePulse={store.savePulse}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          session={session}
+          onLogout={handleLogout}
+          syncStatus={store.syncStatus}
+          onRetrySync={store.pullFromCloud}
+        />
 
-          {activeTab === 'goals' && (
-            <GoalsView
-              state={state}
-              t={t}
-              onAddGoal={store.addGoal}
-              onUpdateGoalProgress={store.updateGoalProgress}
-              onDeleteGoal={store.deleteGoal}
-            />
-          )}
+        {/* Active Page Canvas with Animate UI Page Transition */}
+        <main className="main-canvas">
+          <SpringPage pageKey={activeTab}>
+            {activeTab === 'today' && (
+              <TodayView
+                state={state}
+                dateKey={dateKey}
+                todayKey={todayKey}
+                onChangeDateKey={setDateKey}
+                dayRecord={dayRecord}
+                streak={streak}
+                level={level}
+                resolvedSky={resolvedSky}
+                companion={companion}
+                sky={sky}
+                t={t}
+                onUpdateSettings={store.updateSettings}
+                onSetPriority={store.setPriority}
+                onTogglePriority={store.togglePriority}
+                onAddTodo={handleAddTodoWithPush}
+                onUpdateTodo={handleUpdateTodoWithPush}
+                onToggleTodo={handleToggleTodoWithPush}
+                onDeleteTodo={handleDeleteTodoWithPush}
+                onGoToReset={() => setActiveTab('reset')}
+                onGoToCalendar={() => setActiveTab('calendar')}
+                onOpenSettings={() => setSettingsOpen(true)}
+                notificationPermission={reminders.permission}
+                isIosInstallNeeded={reminders.isIosInstallNeeded}
+                notificationStatus={reminders.statusMessage}
+                pushReady={reminders.pushReady}
+                vapidConfigured={reminders.vapidConfigured}
+                scheduledReady={reminders.scheduledReady}
+                bgTestPending={reminders.bgTestPending}
+                onRequestNotificationPermission={reminders.requestPermission}
+                onTestReminder={reminders.triggerTestReminder}
+                onTestClosedApp={reminders.triggerClosedAppTest}
+              />
+            )}
 
-          {activeTab === 'content' && (
-            <ContentView
-              state={state}
-              t={t}
-              onAddContent={store.addContent}
-              onCycleStatus={store.cycleContentStatus}
-              onDeleteContent={store.deleteContent}
-            />
-          )}
+            {activeTab === 'journey' && (
+              <JourneyView
+                state={state}
+                todayKey={todayKey}
+                streak={streak}
+                level={level}
+                t={t}
+              />
+            )}
 
-          {activeTab === 'money' && (
-            <MoneyView
-              state={state}
-              dateKey={dateKey}
-              todayKey={todayKey}
-              t={t}
-              onAddTransaction={store.addTransaction}
-              onDeleteTransaction={store.deleteTransaction}
-              onUpdateMoneyPeriod={store.updateMoneyPeriod}
-              onResetMoneyPeriod={store.resetMoneyPeriod}
-            />
-          )}
+            {activeTab === 'goals' && (
+              <GoalsView
+                state={state}
+                t={t}
+                onAddGoal={store.addGoal}
+                onUpdateGoalProgress={store.updateGoalProgress}
+                onDeleteGoal={store.deleteGoal}
+              />
+            )}
 
-          {activeTab === 'health' && (
-            <HealthView
-              state={state}
-              dateKey={dateKey}
-              dayRecord={dayRecord}
-              t={t}
-              onUpdateDay={store.updateDay}
-              onToggleHabit={store.toggleHabit}
-              onAddHabit={store.addHabit}
-              onDeleteHabit={store.deleteHabit}
-            />
-          )}
+            {activeTab === 'content' && (
+              <ContentView
+                state={state}
+                t={t}
+                onAddContent={store.addContent}
+                onCycleStatus={store.cycleContentStatus}
+                onDeleteContent={store.deleteContent}
+              />
+            )}
 
-          {activeTab === 'reset' && (
-            <ResetView
-              state={state}
-              dateKey={dateKey}
-              t={t}
-              onUpdateReset={store.updateReset}
-            />
-          )}
+            {activeTab === 'money' && (
+              <MoneyView
+                state={state}
+                dateKey={dateKey}
+                todayKey={todayKey}
+                t={t}
+                onAddTransaction={store.addTransaction}
+                onDeleteTransaction={store.deleteTransaction}
+                onUpdateMoneyPeriod={store.updateMoneyPeriod}
+                onResetMoneyPeriod={store.resetMoneyPeriod}
+              />
+            )}
 
-          {activeTab === 'calendar' && (
-            <CalendarView
-              state={state}
-              dateKey={dateKey}
-              todayKey={todayKey}
-              t={t}
-              onOpenDayInToday={handleOpenDayInToday}
-              onAddTodo={handleAddTodoWithPush}
-              onToggleTodo={handleToggleTodoWithPush}
-              onDeleteTodo={handleDeleteTodoWithPush}
-              notificationPermission={reminders.permission}
-              isIosInstallNeeded={reminders.isIosInstallNeeded}
-              notificationStatus={reminders.statusMessage}
-              pushReady={reminders.pushReady}
-              vapidConfigured={reminders.vapidConfigured}
-              scheduledReady={reminders.scheduledReady}
-              bgTestPending={reminders.bgTestPending}
-              onRequestNotificationPermission={reminders.requestPermission}
-              onTestReminder={reminders.triggerTestReminder}
-              onTestClosedApp={reminders.triggerClosedAppTest}
-            />
-          )}
+            {activeTab === 'health' && (
+              <HealthView
+                state={state}
+                dateKey={dateKey}
+                dayRecord={dayRecord}
+                t={t}
+                onUpdateDay={store.updateDay}
+                onToggleHabit={store.toggleHabit}
+                onAddHabit={store.addHabit}
+                onDeleteHabit={store.deleteHabit}
+              />
+            )}
 
-          {activeTab === 'year' && (
-            <YearView
-              state={state}
-              t={t}
-              onOpenDayInToday={handleOpenDayInToday}
-            />
-          )}
+            {activeTab === 'reset' && (
+              <CycleView
+                state={state}
+                todayKey={todayKey}
+                t={t}
+                onUpdateMenstrualCycle={store.updateMenstrualCycle}
+                onTogglePeriodDay={store.togglePeriodDay}
+                onLogPeriodRange={store.logPeriodRange}
+                onUpdateCycleDailyLog={store.updateCycleDailyLog}
+              />
+            )}
 
-          {activeTab === 'vision' && (
-            <VisionView
-              state={state}
-              t={t}
-              onAddVision={store.addVisionItem}
-              onDeleteVision={store.deleteVisionItem}
-            />
-          )}
+            {activeTab === 'calendar' && (
+              <CalendarView
+                state={state}
+                dateKey={dateKey}
+                todayKey={todayKey}
+                t={t}
+                onOpenDayInToday={handleOpenDayInToday}
+                onAddTodo={handleAddTodoWithPush}
+                onToggleTodo={handleToggleTodoWithPush}
+                onDeleteTodo={handleDeleteTodoWithPush}
+                notificationPermission={reminders.permission}
+                isIosInstallNeeded={reminders.isIosInstallNeeded}
+                notificationStatus={reminders.statusMessage}
+                pushReady={reminders.pushReady}
+                vapidConfigured={reminders.vapidConfigured}
+                scheduledReady={reminders.scheduledReady}
+                bgTestPending={reminders.bgTestPending}
+                onRequestNotificationPermission={reminders.requestPermission}
+                onTestReminder={reminders.triggerTestReminder}
+                onTestClosedApp={reminders.triggerClosedAppTest}
+              />
+            )}
 
-          {activeTab === 'themes' && (
-            <ThemesView
-              state={state}
-              activeTheme={activeTheme}
-              t={t}
-              onUpdateSettings={store.updateSettings}
-            />
-          )}
-        </div>
-      </main>
+            {activeTab === 'year' && (
+              <YearView
+                state={state}
+                t={t}
+                onOpenDayInToday={handleOpenDayInToday}
+              />
+            )}
 
-      {/* Fixed Mobile Bottom Tab Bar (phones & tablets <= 980px) */}
-      <MobileBottomNav
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onOpenMore={() => setMobileMenuOpen(true)}
-        t={t}
-        lang={state.lang}
-      />
+            {activeTab === 'vision' && (
+              <VisionView
+                state={state}
+                t={t}
+                onAddVision={store.addVisionItem}
+                onDeleteVision={store.deleteVisionItem}
+              />
+            )}
 
-      <ReminderToast
-        toasts={reminders.activeToasts}
-        lang={activeLang}
-        onDismiss={reminders.dismissToast}
-        onCompleteTask={handleToggleTodoWithPush}
-      />
+            {activeTab === 'themes' && (
+              <ThemesView
+                state={state}
+                activeTheme={activeTheme}
+                t={t}
+                onUpdateSettings={store.updateSettings}
+              />
+            )}
+          </SpringPage>
+        </main>
 
-      {settingsOpen && (
+        {/* Fixed Mobile Bottom Tab Bar (phones & tablets <= 980px) */}
+        <MobileBottomNav
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          onOpenMore={() => setMobileMenuOpen(true)}
+          t={t}
+          lang={state.lang}
+        />
+
+        <ReminderToast
+          toasts={reminders.activeToasts}
+          lang={activeLang}
+          onDismiss={reminders.dismissToast}
+          onCompleteTask={handleToggleTodoWithPush}
+        />
+
         <SettingsModal
+          open={settingsOpen}
           state={state}
           session={session}
           t={t}
@@ -509,7 +516,7 @@ export default function App() {
           onLogout={handleLogout}
           onClose={() => setSettingsOpen(false)}
         />
-      )}
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

@@ -1,9 +1,11 @@
-import { Sun, CalendarDays, Flag, HeartPulse, LayoutGrid } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Sun, CalendarDays, Droplets, HeartPulse, LayoutGrid } from 'lucide-react';
+import { SPRING_SNAPPY, SPRING_TAB } from './ui/motionTokens';
 
 const QUICK_TABS = [
   { id: 'today', icon: Sun },
   { id: 'calendar', icon: CalendarDays },
-  { id: 'goals', icon: Flag },
+  { id: 'reset', icon: Droplets },
   { id: 'health', icon: HeartPulse },
 ];
 
@@ -15,29 +17,47 @@ export default function MobileBottomNav({ activeTab, onSelectTab, onOpenMore, t,
       {QUICK_TABS.map(({ id, icon: Icon }) => {
         const active = activeTab === id;
         return (
-          <button
+          <motion.button
             key={id}
             type="button"
             className={`mobile-tab-btn ${active ? 'active' : ''}`}
+            whileTap={{ scale: 0.9 }}
+            transition={SPRING_SNAPPY}
             onClick={() => onSelectTab(id)}
           >
             <span className="mobile-tab-icon-wrap">
-              <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
+              {active && (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  className="mobile-tab-active-bg"
+                  transition={SPRING_TAB}
+                />
+              )}
+              <Icon size={20} strokeWidth={active ? 2.3 : 1.9} className="mobile-tab-icon-svg" />
             </span>
             <span>{t.nav[id]}</span>
-          </button>
+          </motion.button>
         );
       })}
-      <button
+      <motion.button
         type="button"
         className={`mobile-tab-btn ${isMoreActive ? 'active' : ''}`}
+        whileTap={{ scale: 0.9 }}
+        transition={SPRING_SNAPPY}
         onClick={onOpenMore}
       >
         <span className="mobile-tab-icon-wrap">
-          <LayoutGrid size={20} strokeWidth={isMoreActive ? 2.3 : 1.9} />
+          {isMoreActive && (
+            <motion.span
+              layoutId="mobile-nav-pill"
+              className="mobile-tab-active-bg"
+              transition={SPRING_TAB}
+            />
+          )}
+          <LayoutGrid size={20} strokeWidth={isMoreActive ? 2.3 : 1.9} className="mobile-tab-icon-svg" />
         </span>
         <span>{lang === 'es' ? 'Más' : 'More'}</span>
-      </button>
+      </motion.button>
     </nav>
   );
 }
