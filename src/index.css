@@ -4420,3 +4420,422 @@ textarea {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   PDF 4-Table Control de Gastos Layout + Top Calendar + Custom Period Bar
+   ========================================================================== */
+.money-top-calendar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.money-period-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.money-period-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.money-period-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.money-period-dates-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.money-period-dates-inline label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.money-date-compact {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  width: auto;
+}
+
+.money-new-period-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-top: 6px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1.5px dashed var(--accent);
+  animation: moneyCardRise 0.3s ease both;
+}
+
+.money-new-period-box strong {
+  font-size: 0.86rem;
+}
+
+.money-new-period-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(140px, 200px)) 1fr;
+  gap: 10px;
+  align-items: end;
+}
+
+.money-new-period-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.money-clear-check {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 7px !important;
+  cursor: pointer;
+}
+
+.money-cal-grid.top-calendar .money-cal-day {
+  aspect-ratio: auto;
+  min-height: 44px;
+  padding: 6px 4px;
+}
+
+.money-cal-day.in-period:not(.has-income):not(.has-expense):not(.has-both) {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(120, 140, 160, 0.16);
+}
+
+.money-cal-day.out-period {
+  opacity: 0.56;
+}
+
+.money-cal-day.selected {
+  opacity: 1;
+}
+
+.money-selected-day-tag {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Step 1 Initial Balances Grid */
+.money-setup-head,
+.money-register-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.money-init-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.money-init-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1.5px solid var(--surface-border);
+  animation: moneyCardRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.money-init-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.money-protected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1F7A6E;
+  background: rgba(31, 122, 110, 0.12);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.money-init-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.money-mini-split-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.money-split-bar-track.compact {
+  height: 12px;
+}
+
+.money-init-total-line {
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+}
+
+/* 4-Tab Movement Mode Bar */
+.money-entry-tabs.four-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.money-entry-tab.savings.active {
+  background: linear-gradient(135deg, #278C7A, #1B6E60);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(27, 110, 96, 0.22);
+}
+
+.money-entry-tab.withdraw.active {
+  background: linear-gradient(135deg, #D98332, #B8651B);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(184, 101, 27, 0.22);
+}
+
+/* Exact PDF 4 Control Tables (Teal-Pastel Styled & Animated) */
+.pdf-table-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: moneyCardRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pdf-table-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pdf-table-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  color: var(--ink);
+}
+
+.pdf-table-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(31, 122, 110, 0.12);
+  color: #1A6B60;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pdf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1.5px solid var(--surface-border);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.pdf-control-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  min-width: 520px;
+}
+
+.pdf-control-table thead th {
+  background: linear-gradient(135deg, #1E7A6E, #289384);
+  color: #ffffff;
+  font-weight: 700;
+  text-align: left;
+  padding: 11px 14px;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.pdf-control-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(130, 145, 155, 0.14);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.pdf-control-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pdf-control-table tbody tr {
+  transition: background 0.18s ease;
+}
+
+.pdf-control-table tbody tr:hover {
+  background: rgba(31, 122, 110, 0.06);
+}
+
+.pdf-col-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.pdf-col-savings { color: #1E7A56; font-weight: 700; }
+.pdf-col-available { color: #2D5C9E; font-weight: 700; }
+.pdf-col-spent { color: #C43A4D; font-weight: 700; }
+.pdf-col-danger { color: #C43A4D; font-weight: 800; }
+.pdf-col-bold { font-weight: 800; }
+
+.pdf-total-row td {
+  background: rgba(31, 122, 110, 0.09);
+  font-weight: 800;
+  border-top: 2px solid rgba(31, 122, 110, 0.25);
+}
+
+.pdf-clickable-row {
+  cursor: pointer;
+}
+
+.pdf-clickable-row.is-selected-row td {
+  background: var(--accent-soft);
+}
+
+.pdf-movement-row {
+  animation: noteSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pdf-row-note {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.pdf-type-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.pdf-type-pill.expense { background: rgba(196, 58, 77, 0.12); color: #B82E42; }
+.pdf-type-pill.income { background: rgba(46, 158, 110, 0.14); color: #1F7A52; }
+.pdf-type-pill.savings { background: rgba(31, 122, 110, 0.14); color: #18685E; }
+
+.pdf-empty-row {
+  text-align: center;
+  color: var(--ink-muted);
+  padding: 18px 14px !important;
+  font-size: 0.84rem;
+}
+
+.pdf-empty-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.money-gauges-grid.three-gauges {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.money-gauge-ring-wrap.compact {
+  width: 96px;
+  height: 96px;
+}
+
+/* Dark Night Theme Contrast for PDF Tables & Period Setup */
+.is-night .money-init-card,
+.is-night .money-new-period-box,
+.is-night .pdf-table-scroll {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.is-night .pdf-control-table tbody td {
+  color: #f3f0ff;
+  border-bottom-color: rgba(220, 215, 255, 0.12);
+}
+
+.is-night .pdf-col-savings { color: #7EE3B4; }
+.is-night .pdf-col-available { color: #8FB8FF; }
+.is-night .pdf-col-spent,
+.is-night .pdf-col-danger { color: #FF94A6; }
+.is-night .pdf-table-chip,
+.is-night .money-protected-badge {
+  background: rgba(126, 227, 180, 0.16);
+  color: #9CF0C8;
+}
+
+@media (max-width: 1020px) {
+  .money-init-grid,
+  .money-gauges-grid.three-gauges {
+    grid-template-columns: 1fr;
+  }
+
+  .money-entry-tabs.four-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .money-new-period-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .money-selected-day-tag {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .money-cal-grid.top-calendar .money-cal-day {
+    min-height: 38px;
+  }
+}

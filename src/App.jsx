@@ -404,7 +404,8 @@ export default function App() {
               t={t}
               onAddTransaction={store.addTransaction}
               onDeleteTransaction={store.deleteTransaction}
-              onUpdateMoneyBudget={store.updateMoneyBudget}
+              onUpdateMoneyPeriod={store.updateMoneyPeriod}
+              onResetMoneyPeriod={store.resetMoneyPeriod}
             />
           )}
 

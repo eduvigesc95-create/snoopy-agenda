@@ -5,12 +5,18 @@ import { COMPANION_IDS, DEFAULT_THEME_SCHEDULE } from '../data/themes';
 const STORAGE_KEY = 'snoopy_agenda_v1';
 const AGENDA_TABLE = 'user_agendas';
 
-export const CURRENCIES = ['USD', 'COP', 'VES'];
+export const CURRENCIES = ['COP', 'USD', 'VES'];
 
 export const DEFAULT_MONEY_BUDGETS = {
-  USD: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
   COP: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
+  USD: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
   VES: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
+};
+
+export const DEFAULT_CYCLE_ACCOUNTS = {
+  COP: { savings: 0, spendBudget: 0 },
+  USD: { savings: 0, spendBudget: 0 },
+  VES: { savings: 0, spendBudget: 0 },
 };
 
 export function formatDateKey(date) {
@@ -31,6 +37,31 @@ export function shiftDateKey(key, deltaDays) {
   return formatDateKey(dt);
 }
 
+function getDefaultPeriodRange() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const start = new Date(y, m, 1);
+  const end = new Date(y, m + 1, 0);
+  return {
+    startDate: formatDateKey(start),
+    endDate: formatDateKey(end),
+  };
+}
+
+function createDefaultMoneyPeriod() {
+  const { startDate, endDate } = getDefaultPeriodRange();
+  return {
+    startDate,
+    endDate,
+    accounts: {
+      COP: { savings: 0, spendBudget: 0 },
+      USD: { savings: 0, spendBudget: 0 },
+      VES: { savings: 0, spendBudget: 0 },
+    },
+  };
+}
+
 function createInitialState(defaultUserName = 'Snoopy Lover') {
   const today = new Date();
   const year = today.getFullYear();
@@ -44,10 +75,11 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
     themeMode: 'auto',
     themeSchedule: { ...DEFAULT_THEME_SCHEDULE },
     moneyBudgets: {
-      USD: { ...DEFAULT_MONEY_BUDGETS.USD },
       COP: { ...DEFAULT_MONEY_BUDGETS.COP },
+      USD: { ...DEFAULT_MONEY_BUDGETS.USD },
       VES: { ...DEFAULT_MONEY_BUDGETS.VES },
     },
+    moneyPeriod: createDefaultMoneyPeriod(),
     points: 0,
     updatedAt: 0,
     createdAt: Date.now(),
@@ -62,10 +94,7 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
       { id: 'c2', title: 'Hábitos Atómicos', kind: 'Libro', status: 'in_progress', note: 'Pequeños cambios diarios' },
       { id: 'c3', title: 'Ideas para mi semana creativa', kind: 'Idea', status: 'todo', note: 'Fotografías y journaling' },
     ],
-    transactions: [
-      { id: 'm1', date: formatDateKey(today), desc: 'Fondo inicial', amount: 150, type: 'income', category: 'Ingreso', currency: 'USD', note: '' },
-      { id: 'm2', date: formatDateKey(today), desc: 'Café con leche y galleta', amount: 6.5, type: 'expense', category: 'Gustos', currency: 'USD', note: '' },
-    ],
+    transactions: [],
     habits: [
       { id: 'h1', label: 'Tomar agua al despertar', emoji: '💧' },
       { id: 'h2', label: 'Caminar 20 minutos', emoji: '🐾' },
@@ -129,6 +158,28 @@ function sanitizeMoneyBudgets(rawBudgets) {
   return result;
 }
 
+function sanitizeMoneyPeriod(rawPeriod) {
+  const fallback = createDefaultMoneyPeriod();
+  const src = rawPeriod && typeof rawPeriod === 'object' ? rawPeriod : {};
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const startDate = dateRe.test(String(src.startDate || '')) ? src.startDate : fallback.startDate;
+  const endDate = dateRe.test(String(src.endDate || '')) ? src.endDate : fallback.endDate;
+  const rawAcc = src.accounts && typeof src.accounts === 'object' ? src.accounts : {};
+  const accounts = {};
+  CURRENCIES.forEach((cur) => {
+    const c = rawAcc[cur] && typeof rawAcc[cur] === 'object' ? rawAcc[cur] : {};
+    accounts[cur] = {
+      savings: Math.max(0, Number(c.savings) || 0),
+      spendBudget: Math.max(0, Number(c.spendBudget) || 0),
+    };
+  });
+  return {
+    startDate: startDate <= endDate ? startDate : endDate,
+    endDate: endDate >= startDate ? endDate : startDate,
+    accounts,
+  };
+}
+
 // Strip undefined values and enforce consistent agenda schema before persisting to Supabase
 function sanitizeAgendaData(state, createdAtFallback) {
   const cleanJson = JSON.parse(JSON.stringify(state));
@@ -163,6 +214,7 @@ function sanitizeAgendaData(state, createdAtFallback) {
     themeMode: validThemeMode,
     themeSchedule: validThemeSchedule,
     moneyBudgets: sanitizeMoneyBudgets(cleanJson.moneyBudgets),
+    moneyPeriod: sanitizeMoneyPeriod(cleanJson.moneyPeriod),
     points: safePoints,
     updatedAt: Math.max(0, Math.round(Number(cleanJson.updatedAt) || Date.now())),
     createdAt: Math.max(0, Math.round(Number(cleanJson.createdAt) || createdAtFallback || Date.now())),
@@ -795,6 +847,56 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     [mutateState]
   );
 
+  const updateMoneyPeriod = useCallback(
+    (patch) => {
+      mutateState((prev) => {
+        const current = prev.moneyPeriod || createDefaultMoneyPeriod();
+        const nextAccounts = patch.accounts
+          ? {
+              COP: { ...(current.accounts?.COP || { savings: 0, spendBudget: 0 }), ...(patch.accounts.COP || {}) },
+              USD: { ...(current.accounts?.USD || { savings: 0, spendBudget: 0 }), ...(patch.accounts.USD || {}) },
+              VES: { ...(current.accounts?.VES || { savings: 0, spendBudget: 0 }), ...(patch.accounts.VES || {}) },
+            }
+          : current.accounts;
+        return {
+          ...prev,
+          moneyPeriod: {
+            ...current,
+            ...patch,
+            accounts: nextAccounts,
+          },
+        };
+      });
+    },
+    [mutateState]
+  );
+
+  const resetMoneyPeriod = useCallback(
+    (startDate, endDate, clearPeriodTransactions = false) => {
+      mutateState((prev) => {
+        const safeStart = startDate || formatDateKey(new Date());
+        const safeEnd = endDate && endDate >= safeStart ? endDate : safeStart;
+        const nextTransactions = clearPeriodTransactions
+          ? (prev.transactions || []).filter((tr) => tr.date < safeStart || tr.date > safeEnd)
+          : prev.transactions || [];
+        return {
+          ...prev,
+          transactions: nextTransactions,
+          moneyPeriod: {
+            startDate: safeStart,
+            endDate: safeEnd,
+            accounts: {
+              COP: { savings: 0, spendBudget: 0 },
+              USD: { savings: 0, spendBudget: 0 },
+              VES: { savings: 0, spendBudget: 0 },
+            },
+          },
+        };
+      });
+    },
+    [mutateState]
+  );
+
   const updateReset = useCallback(
     (monthKey, patch) => {
       mutateState((prev) => {
@@ -887,6 +989,8 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     addTransaction,
     deleteTransaction,
     updateMoneyBudget,
+    updateMoneyPeriod,
+    resetMoneyPeriod,
     updateReset,
     addVisionItem,
     deleteVisionItem,
