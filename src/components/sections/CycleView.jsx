@@ -261,7 +261,7 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
           </div>
 
           <div className="cycle-hero-btn-row">
-            {mode !== 'pregnancy' && (
+            {mode !== 'pregnancy' ? (
               <SpringButton
                 className={`btn-primary cycle-period-cta ${todayStatus.isPeriodToday ? 'is-active-period' : ''}`}
                 onClick={() =>
@@ -279,12 +279,12 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
                     ? 'Registrar inicio de período hoy'
                     : 'Log period start today'}
               </SpringButton>
+            ) : (
+              <SpringButton className="btn-primary" onClick={() => onOpenQuickLog(todayKey)}>
+                <Plus size={16} />
+                {isEs ? 'Anotar peso y síntomas' : 'Log weight & symptoms'}
+              </SpringButton>
             )}
-
-            <SpringButton className="btn-soft cycle-quick-log-btn" onClick={() => onOpenQuickLog(todayKey)}>
-              <Plus size={16} />
-              {isEs ? 'Registrar síntomas de hoy' : "Log today's symptoms"}
-            </SpringButton>
           </div>
         </div>
       </div>
@@ -399,9 +399,9 @@ export default function CycleView({
   const cycle = state.menstrualCycle || EMPTY_CYCLE;
   const analytics = useMemo(() => computeCycleAnalytics(cycle, todayKey), [cycle, todayKey]);
 
-  // PIN Privacy Lock state (locks view when pinEnabled & pinCode are configured)
-  const pinLockedInitially = Boolean(cycle.privacy?.pinEnabled && /^\d{4}$/.test(cycle.privacy?.pinCode || ''));
-  const [unlocked, setUnlocked] = useState(!pinLockedInitially);
+  // PIN Privacy Lock: whenever a valid 4-digit PIN is enabled, require unlocking once per visit
+  const hasValidPin = Boolean(cycle.privacy?.pinEnabled && /^\d{4}$/.test(cycle.privacy?.pinCode || ''));
+  const [unlockedSession, setUnlockedSession] = useState(false);
   const [pinEntry, setPinEntry] = useState('');
   const [pinError, setPinError] = useState(false);
 
@@ -484,6 +484,7 @@ export default function CycleView({
   const handleSaveOnboarding = (skipDates = false) => {
     const safeCycleLen = Math.max(21, Math.min(45, Number(draftCycleLen) || 28));
     const safePeriodLen = Math.max(2, Math.min(10, Number(draftPeriodLen) || 5));
+    const prevStart = cycle.lastPeriodStart || '';
     onUpdateMenstrualCycle({
       onboarded: true,
       mode: draftMode,
@@ -493,7 +494,7 @@ export default function CycleView({
       dueDate: draftMode === 'pregnancy' && !skipDates ? draftDueDate : '',
     });
     if (!skipDates && draftLastStart && draftMode !== 'pregnancy') {
-      onLogPeriodRange(draftLastStart, safePeriodLen);
+      onLogPeriodRange(draftLastStart, safePeriodLen, prevStart);
     }
     setShowOnboardingEditor(false);
   };
@@ -512,7 +513,7 @@ export default function CycleView({
     setPinError(false);
     if (next.length === 4) {
       if (next === cycle.privacy?.pinCode) {
-        setUnlocked(true);
+        setUnlockedSession(true);
         setPinEntry('');
       } else {
         setPinError(true);
@@ -539,7 +540,7 @@ export default function CycleView({
   const activeModeMeta = CYCLE_MODES.find((m) => m.id === analytics.mode) || CYCLE_MODES[0];
 
   /* ===================== PIN LOCK OVERLAY ===================== */
-  if (pinLockedInitially && !unlocked) {
+  if (hasValidPin && !unlockedSession) {
     return (
       <div className="section-page">
         <div className="glass-card cycle-pin-lock-card">
@@ -745,50 +746,52 @@ export default function CycleView({
         )}
       </AnimatePresence>
 
-      {/* Animate UI Sliding Segmented Navigation */}
-      <div className="cycle-top-controls">
-        <SpringTabs
-          layoutId="cycle-subtabs-pill"
-          value={subTab}
-          onChange={setSubTab}
-          ariaLabel={isEs ? 'Secciones del ciclo' : 'Cycle sections'}
-          tabs={[
-            { id: 'today', label: isEs ? 'Hoy' : 'Today', icon: Heart },
-            { id: 'calendar', label: isEs ? 'Calendario' : 'Calendar', icon: CalendarIcon },
-            { id: 'patterns', label: isEs ? 'Patrones' : 'Patterns', icon: BarChart3 },
-            { id: 'guide', label: isEs ? 'Guía y Ajustes' : 'Insights & Settings', icon: Stethoscope },
-          ]}
-        />
+      {/* Animate UI Sliding Segmented Navigation (hidden during initial 1-step onboarding) */}
+      {cycle.onboarded && (
+        <div className="cycle-top-controls">
+          <SpringTabs
+            layoutId="cycle-subtabs-pill"
+            value={subTab}
+            onChange={setSubTab}
+            ariaLabel={isEs ? 'Secciones del ciclo' : 'Cycle sections'}
+            tabs={[
+              { id: 'today', label: isEs ? 'Hoy' : 'Today', icon: Heart },
+              { id: 'calendar', label: isEs ? 'Calendario' : 'Calendar', icon: CalendarIcon },
+              { id: 'patterns', label: isEs ? 'Patrones' : 'Patterns', icon: BarChart3 },
+              { id: 'guide', label: isEs ? 'Guía y Ajustes' : 'Insights & Settings', icon: Stethoscope },
+            ]}
+          />
 
-        <div className="cycle-top-right-btns">
-          <SpringButton
-            className="btn-soft"
-            onClick={() => {
-              setDraftMode(cycle.mode || 'track');
-              setDraftLastStart(cycle.lastPeriodStart || '');
-              setDraftDueDate(cycle.dueDate || '');
-              setDraftCycleLen(cycle.cycleLength || 28);
-              setDraftPeriodLen(cycle.periodLength || 5);
-              setShowOnboardingEditor((v) => !v);
-            }}
-          >
-            <SlidersHorizontal size={15} />
-            {isEs ? 'Modo / Fechas' : 'Mode / Setup'}
-          </SpringButton>
+          <div className="cycle-top-right-btns">
+            <SpringButton
+              className="btn-soft"
+              onClick={() => {
+                setDraftMode(cycle.mode || 'track');
+                setDraftLastStart(cycle.lastPeriodStart || '');
+                setDraftDueDate(cycle.dueDate || '');
+                setDraftCycleLen(cycle.cycleLength || 28);
+                setDraftPeriodLen(cycle.periodLength || 5);
+                setShowOnboardingEditor((v) => !v);
+              }}
+            >
+              <SlidersHorizontal size={15} />
+              {isEs ? 'Modo / Fechas' : 'Mode / Setup'}
+            </SpringButton>
 
-          <SpringButton
-            className="btn-primary cycle-fab-inline"
-            onClick={() => openQuickLogForDate(todayKey)}
-          >
-            <Plus size={16} />
-            {isEs ? 'Registro diario (+)' : 'Daily log (+)'}
-          </SpringButton>
+            <SpringButton
+              className="btn-primary cycle-fab-inline"
+              onClick={() => openQuickLogForDate(todayKey)}
+            >
+              <Plus size={16} />
+              {isEs ? 'Registro de hoy' : "Today's log"}
+            </SpringButton>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ===================== SUB-TAB 1: HOY (ANILLO + TARJETAS HORMONALES + RESUMEN) ===================== */}
       <AnimatePresence mode="wait">
-        {subTab === 'today' && (
+        {cycle.onboarded && subTab === 'today' && (
           <motion.div
             key="tab-today"
             className="cycle-tab-stack"
@@ -871,19 +874,12 @@ export default function CycleView({
 
             {/* Today's Logged Summary Card */}
             <section className="glass-card">
-              <div className="cycle-card-head-row">
-                <div>
-                  <h2 className="card-title" style={{ marginBottom: 4 }}>
-                    {isEs ? `Tu registro de hoy (${todayKey})` : `Your log for today (${todayKey})`}
-                  </h2>
-                  <p className="themes-helper-text">
-                    {isEs
-                      ? 'Toca el botón + para anotar flujo, síntomas físicos, ánimo, flujo cervical, test LH, sueño, agua, peso o temperatura basal.'
-                      : 'Tap + to log flow, physical symptoms, mood, cervical fluid, LH test, sleep, water, weight, or BBT.'}
-                  </p>
-                </div>
-                <SpringButton className="btn-primary" onClick={() => openQuickLogForDate(todayKey)}>
-                  <Plus size={15} /> {isEs ? 'Editar hoy' : 'Log today'}
+              <div className="cycle-card-head-row" style={{ marginBottom: 8 }}>
+                <h2 className="card-title" style={{ marginBottom: 0 }}>
+                  {isEs ? `Síntomas y notas de hoy (${todayKey})` : `Today's symptoms & notes (${todayKey})`}
+                </h2>
+                <SpringButton className="btn-soft" onClick={() => openQuickLogForDate(todayKey)}>
+                  {isEs ? 'Editar' : 'Edit'}
                 </SpringButton>
               </div>
 
@@ -965,7 +961,7 @@ export default function CycleView({
         )}
 
         {/* ===================== SUB-TAB 2: CALENDARIO VISUAL ESTILO FLO ===================== */}
-        {subTab === 'calendar' && (
+        {cycle.onboarded && subTab === 'calendar' && (
           <motion.div
             key="tab-calendar"
             className="cycle-tab-stack"
@@ -1104,7 +1100,7 @@ export default function CycleView({
         )}
 
         {/* ===================== SUB-TAB 3: PATRONES, HISTORIAL Y CURVA BBT ===================== */}
-        {subTab === 'patterns' && (
+        {cycle.onboarded && subTab === 'patterns' && (
           <motion.div
             key="tab-patterns"
             className="cycle-tab-stack"
@@ -1309,7 +1305,7 @@ export default function CycleView({
         )}
 
         {/* ===================== SUB-TAB 4: GUÍA, ASISTENTE, PAREJAS, RECORDATORIOS Y PRIVACIDAD ===================== */}
-        {subTab === 'guide' && (
+        {cycle.onboarded && subTab === 'guide' && (
           <motion.div
             key="tab-guide"
             className="cycle-tab-stack"
@@ -1411,24 +1407,28 @@ export default function CycleView({
               </div>
             </section>
 
-            {/* Flo for Partners + Exportable Medical PDF Report */}
-            <div className="grid-2">
-              <section className="glass-card cycle-feature-card">
-                <h2 className="card-title" style={{ marginBottom: 4 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <Users size={17} color="var(--accent)" />
-                    {isEs ? 'Modo Parejas (Resumen Privado)' : 'Partner Mode (Private Summary)'}
-                  </span>
-                </h2>
-                <p className="themes-helper-text">
-                  {isEs
-                    ? 'Comparte solo tu fase actual, ventana fértil y consejos de apoyo mediante código o resumen — nunca expone tus notas ni diario privado.'
-                    : 'Share only your current phase, fertile window & support tips — private notes are never exposed.'}
-                </p>
+            {/* Flo for Partners (Private Summary) */}
+            <section className="glass-card cycle-feature-card">
+              <div className="cycle-card-head-row">
+                <div>
+                  <h2 className="card-title" style={{ marginBottom: 4 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                      <Users size={17} color="var(--accent)" />
+                      {isEs ? 'Modo Parejas (Resumen Privado)' : 'Partner Mode (Private Summary)'}
+                    </span>
+                  </h2>
+                  <p className="themes-helper-text">
+                    {isEs
+                      ? 'Comparte solo tu fase actual, ventana fértil y consejos de apoyo mediante código o resumen — nunca expone tus notas ni diario privado.'
+                      : 'Share only your current phase, fertile window & support tips — private notes are never exposed.'}
+                  </p>
+                </div>
                 <div className="cycle-partner-code-box">
-                  <span>{isEs ? 'Código de invitación:' : 'Invite code:'}</span>
+                  <span>{isEs ? 'Código:' : 'Code:'}</span>
                   <strong>{cycle.partnerCode || 'FLO-SNOOPY-2027'}</strong>
                 </div>
+              </div>
+              <div>
                 <SpringButton className="btn-soft" onClick={handleCopyPartnerSummary}>
                   {partnerCopied ? <Check size={15} /> : <Copy size={15} />}
                   {partnerCopied
@@ -1439,36 +1439,8 @@ export default function CycleView({
                       ? 'Copiar resumen para pareja'
                       : 'Copy partner summary'}
                 </SpringButton>
-              </section>
-
-              <section className="glass-card cycle-feature-card">
-                <h2 className="card-title" style={{ marginBottom: 4 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <FileText size={17} color="var(--accent)" />
-                    {isEs ? 'Informe Médico Exportable (PDF)' : 'Exportable Medical Report (PDF)'}
-                  </span>
-                </h2>
-                <p className="themes-helper-text">
-                  {isEs
-                    ? 'Genera un informe limpio con tus últimos ciclos, duración promedio, regularidad y síntomas frecuentes para tu consulta médica.'
-                    : 'Generate a clean summary with recent cycles, averages, regularity, and top symptoms for your medical visit.'}
-                </p>
-                <SpringButton
-                  className="btn-primary"
-                  onClick={() =>
-                    openPrintableMedicalReport({
-                      analytics,
-                      cycle,
-                      userName: state.userName,
-                      lang: state.lang,
-                    })
-                  }
-                >
-                  <FileText size={15} />
-                  {isEs ? 'Generar Informe PDF' : 'Generate PDF Report'}
-                </SpringButton>
-              </section>
-            </div>
+              </div>
+            </section>
 
             {/* Customizable Discreet Reminders & Privacy Switches (Animate UI SpringSwitch!) */}
             <div className="grid-2">
@@ -1610,10 +1582,13 @@ export default function CycleView({
                       onCheckedChange={(v) => {
                         if (!v) {
                           onUpdateMenstrualCycle({ privacy: { pinEnabled: false, pinCode: '' } });
-                          setUnlocked(true);
+                          setUnlockedSession(false);
+                          setNewPinDraft('');
                         } else if (/^\d{4}$/.test(cycle.privacy?.pinCode || '')) {
+                          setUnlockedSession(true);
                           onUpdateMenstrualCycle({ privacy: { pinEnabled: true } });
                         } else {
+                          setUnlockedSession(true);
                           onUpdateMenstrualCycle({ privacy: { pinEnabled: true, pinCode: '1234' } });
                           setNewPinDraft('1234');
                         }
@@ -1625,27 +1600,50 @@ export default function CycleView({
                   </div>
 
                   {cycle.privacy?.pinEnabled && (
-                    <div className="cycle-pin-setup-row">
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={4}
-                        className="pill-input"
-                        placeholder={isEs ? 'Nuevo PIN de 4 dígitos' : 'New 4-digit PIN'}
-                        value={newPinDraft}
-                        onChange={(e) => setNewPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      />
-                      <SpringButton
-                        className="btn-primary"
-                        disabled={newPinDraft.length !== 4}
-                        onClick={() => {
-                          onUpdateMenstrualCycle({ privacy: { pinEnabled: true, pinCode: newPinDraft } });
-                          setPinSavedMsg(true);
-                          setTimeout(() => setPinSavedMsg(false), 2000);
-                        }}
-                      >
-                        {pinSavedMsg ? (isEs ? '¡PIN guardado!' : 'Saved!') : isEs ? 'Guardar PIN' : 'Save PIN'}
-                      </SpringButton>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <p className="themes-helper-text" style={{ margin: 0 }}>
+                        {cycle.privacy?.pinCode === '1234'
+                          ? isEs
+                            ? 'PIN temporal activo: 1234. Cámbialo por tu PIN personal de 4 dígitos.'
+                            : 'Default PIN active: 1234. Change it to your personal 4-digit PIN.'
+                          : isEs
+                            ? 'PIN personalizado activo. Puedes cambiarlo o bloquear esta pestaña ahora.'
+                            : 'Custom PIN active. You can update it or lock this tab now.'}
+                      </p>
+                      <div className="cycle-pin-setup-row">
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={4}
+                          className="pill-input"
+                          placeholder={isEs ? 'Nuevo PIN de 4 dígitos' : 'New 4-digit PIN'}
+                          value={newPinDraft}
+                          onChange={(e) => setNewPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        />
+                        <SpringButton
+                          className="btn-primary"
+                          disabled={newPinDraft.length !== 4}
+                          onClick={() => {
+                            onUpdateMenstrualCycle({ privacy: { pinEnabled: true, pinCode: newPinDraft } });
+                            setUnlockedSession(true);
+                            setPinSavedMsg(true);
+                            setTimeout(() => setPinSavedMsg(false), 2000);
+                          }}
+                        >
+                          {pinSavedMsg ? (isEs ? '¡PIN guardado!' : 'Saved!') : isEs ? 'Guardar PIN' : 'Save PIN'}
+                        </SpringButton>
+                        <SpringButton
+                          className="btn-soft"
+                          onClick={() => {
+                            setPinEntry('');
+                            setPinError(false);
+                            setUnlockedSession(false);
+                          }}
+                        >
+                          <Lock size={14} />
+                          {isEs ? 'Bloquear' : 'Lock now'}
+                        </SpringButton>
+                      </div>
                     </div>
                   )}
                 </div>

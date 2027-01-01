@@ -80,8 +80,6 @@ export default function TodayView({
 
   const dateObj = parseDateKey(dateKey);
   const formattedDate = `${t.days[dateObj.getDay()]}, ${dateObj.getDate()} ${t.months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
-  const currentMonthName = t.months[dateObj.getMonth()];
-  const nextMonthName = t.months[(dateObj.getMonth() + 1) % 12];
 
   const progress = computeDayProgress(dayRecord);
   const ringRadius = 19;
@@ -424,7 +422,7 @@ export default function TodayView({
             ? isEs
               ? `${phaseMeta.title.es} · Día ${cyc.todayStatus.cycleDay || 1} del ciclo${cyc.todayStatus.daysUntilNextPeriod > 0 ? ` · Período en ${cyc.todayStatus.daysUntilNextPeriod} días` : ''}`
               : `${phaseMeta.title.en} · Cycle day ${cyc.todayStatus.cycleDay || 1}${cyc.todayStatus.daysUntilNextPeriod > 0 ? ` · Period in ${cyc.todayStatus.daysUntilNextPeriod} days` : ''}`
-            : t.monthlyResetSub(nextMonthName);
+            : t.monthlyResetSub();
         return (
           <section className="glass-card reset-banner">
             <div className="reset-banner-left">
@@ -434,7 +432,7 @@ export default function TodayView({
                 className="reset-banner-mini"
               />
               <div>
-                <h2>{t.monthlyResetTitle(currentMonthName)}</h2>
+                <h2>{t.monthlyResetTitle()}</h2>
                 <p>{cycleSub}</p>
               </div>
             </div>

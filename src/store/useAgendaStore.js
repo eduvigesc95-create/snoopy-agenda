@@ -7,12 +7,6 @@ const AGENDA_TABLE = 'user_agendas';
 
 export const CURRENCIES = ['COP', 'USD', 'VES'];
 
-export const DEFAULT_MONEY_BUDGETS = {
-  COP: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
-  USD: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
-  VES: { savingsPct: 30, savingsFixed: null, spendFixed: null, mode: 'percent' },
-};
-
 export const DEFAULT_CYCLE_ACCOUNTS = {
   COP: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
   USD: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
@@ -103,11 +97,6 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
     skyMode: 'auto',
     themeMode: 'auto',
     themeSchedule: { ...DEFAULT_THEME_SCHEDULE },
-    moneyBudgets: {
-      COP: { ...DEFAULT_MONEY_BUDGETS.COP },
-      USD: { ...DEFAULT_MONEY_BUDGETS.USD },
-      VES: { ...DEFAULT_MONEY_BUDGETS.VES },
-    },
     moneyPeriod: createDefaultMoneyPeriod(),
     menstrualCycle: createDefaultMenstrualCycle(),
     points: 0,
@@ -163,29 +152,6 @@ function createInitialState(defaultUserName = 'Snoopy Lover') {
       },
     ],
   };
-}
-
-function sanitizeMoneyBudgets(rawBudgets) {
-  const src = rawBudgets && typeof rawBudgets === 'object' ? rawBudgets : {};
-  const result = {};
-  CURRENCIES.forEach((cur) => {
-    const item = src[cur] && typeof src[cur] === 'object' ? src[cur] : {};
-    const pct = Number(item.savingsPct);
-    const safePct = Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : 30;
-    const sf = item.savingsFixed === null || item.savingsFixed === undefined || item.savingsFixed === ''
-      ? null
-      : Math.max(0, Number(item.savingsFixed) || 0);
-    const spf = item.spendFixed === null || item.spendFixed === undefined || item.spendFixed === ''
-      ? null
-      : Math.max(0, Number(item.spendFixed) || 0);
-    result[cur] = {
-      savingsPct: safePct,
-      savingsFixed: sf,
-      spendFixed: spf,
-      mode: item.mode === 'amount' ? 'amount' : 'percent',
-    };
-  });
-  return result;
 }
 
 function sanitizeMoneyPeriod(rawPeriod) {
@@ -345,7 +311,6 @@ function sanitizeAgendaData(state, createdAtFallback) {
     skyMode: validSky,
     themeMode: validThemeMode,
     themeSchedule: validThemeSchedule,
-    moneyBudgets: sanitizeMoneyBudgets(cleanJson.moneyBudgets),
     moneyPeriod: sanitizeMoneyPeriod(cleanJson.moneyPeriod),
     menstrualCycle: sanitizeMenstrualCycle(cleanJson.menstrualCycle),
     points: safePoints,
@@ -962,29 +927,13 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     [mutateState]
   );
 
-  const updateMoneyBudget = useCallback(
-    (currency, patch) => {
-      if (!CURRENCIES.includes(currency)) return;
-      mutateState((prev) => {
-        const currentBudgets = prev.moneyBudgets || DEFAULT_MONEY_BUDGETS;
-        const existing = currentBudgets[currency] || DEFAULT_MONEY_BUDGETS[currency];
-        return {
-          ...prev,
-          moneyBudgets: {
-            ...currentBudgets,
-            [currency]: { ...existing, ...patch },
-          },
-        };
-      });
-    },
-    [mutateState]
-  );
-
   const updateMoneyPeriod = useCallback(
     (patch) => {
       mutateState((prev) => {
         const current = sanitizeMoneyPeriod(prev.moneyPeriod);
         const nextAccounts = { ...current.accounts };
+        let nextStart = patch.startDate || current.startDate;
+        let nextEnd = patch.endDate || current.endDate;
         if (patch.accounts) {
           CURRENCIES.forEach((cur) => {
             if (!patch.accounts[cur]) return;
@@ -994,6 +943,10 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
             const savings = Math.min(initialBalance, Math.max(0, Number(merged.savings) || 0));
             const spendBudget = Math.max(0, Number((initialBalance - savings).toFixed(2)));
             const initialDate = merged.initialDate || '';
+            if (initialDate && initialBalance > 0) {
+              if (initialDate < nextStart) nextStart = initialDate;
+              if (initialDate > nextEnd) nextEnd = initialDate;
+            }
             nextAccounts[cur] = {
               initialBalance,
               initialDate,
@@ -1007,6 +960,8 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
           moneyPeriod: {
             ...current,
             ...patch,
+            startDate: nextStart,
+            endDate: nextEnd < nextStart ? nextStart : nextEnd,
             accounts: nextAccounts,
           },
         };
@@ -1034,27 +989,6 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
               USD: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
               VES: { initialBalance: 0, initialDate: '', savings: 0, spendBudget: 0 },
             },
-          },
-        };
-      });
-    },
-    [mutateState]
-  );
-
-  const updateReset = useCallback(
-    (monthKey, patch) => {
-      mutateState((prev) => {
-        const existing = prev.resets?.[monthKey] || {
-          wins: '',
-          lessons: '',
-          focus: '',
-          checklist: {},
-        };
-        return {
-          ...prev,
-          resets: {
-            ...prev.resets,
-            [monthKey]: { ...existing, ...patch },
           },
         };
       });
@@ -1102,16 +1036,20 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
             flow: exists ? 'none' : existingLog.flow && existingLog.flow !== 'none' ? existingLog.flow : 'medium',
           },
         };
-        const latestStart =
-          nextPeriodDays.length > 0 && (!current.lastPeriodStart || targetDateKey > current.lastPeriodStart)
-            ? targetDateKey
-            : current.lastPeriodStart;
+        // Keep lastPeriodStart clean: if all bleeding days were removed, clear lastPeriodStart;
+        // otherwise never overwrite an existing period start with a consecutive mid-period day.
+        let nextLastStart = current.lastPeriodStart;
+        if (nextPeriodDays.length === 0) {
+          nextLastStart = '';
+        } else if (!nextLastStart) {
+          nextLastStart = nextPeriodDays[0];
+        }
         return {
           ...prev,
           menstrualCycle: sanitizeMenstrualCycle({
             ...current,
             onboarded: true,
-            lastPeriodStart: exists ? current.lastPeriodStart : latestStart,
+            lastPeriodStart: nextLastStart,
             periodDays: nextPeriodDays,
             dailyLogs: nextDailyLogs,
           }),
@@ -1122,16 +1060,28 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
   );
 
   const logPeriodRange = useCallback(
-    (startDateKey, lengthDays) => {
+    (startDateKey, lengthDays, replacePrevStart = '') => {
       if (!startDateKey) return;
       mutateState((prev) => {
         const current = sanitizeMenstrualCycle(prev.menstrualCycle);
         const len = Math.max(1, Math.min(10, Math.round(Number(lengthDays) || current.periodLength || 5)));
-        const added = new Set(current.periodDays);
+        const nextSet = new Set(current.periodDays);
         const nextDailyLogs = { ...current.dailyLogs };
+
+        // If user corrected their initial period start date in setup, cleanly replace the old anchor range
+        if (replacePrevStart && replacePrevStart !== startDateKey) {
+          for (let i = 0; i < (current.periodLength || 5); i++) {
+            const oldKey = shiftDateKey(replacePrevStart, i);
+            nextSet.delete(oldKey);
+            if (nextDailyLogs[oldKey]) {
+              nextDailyLogs[oldKey] = { ...nextDailyLogs[oldKey], flow: 'none' };
+            }
+          }
+        }
+
         for (let i = 0; i < len; i++) {
           const dKey = shiftDateKey(startDateKey, i);
-          added.add(dKey);
+          nextSet.add(dKey);
           const prevLog = nextDailyLogs[dKey] || {};
           if (!prevLog.flow || prevLog.flow === 'none') {
             nextDailyLogs[dKey] = { ...prevLog, flow: i === 0 || i === 1 ? 'medium' : 'light' };
@@ -1143,7 +1093,7 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
             ...current,
             onboarded: true,
             lastPeriodStart: startDateKey,
-            periodDays: [...added].sort(),
+            periodDays: [...nextSet].sort(),
             dailyLogs: nextDailyLogs,
           }),
         };
@@ -1270,10 +1220,8 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     deleteContent,
     addTransaction,
     deleteTransaction,
-    updateMoneyBudget,
     updateMoneyPeriod,
     resetMoneyPeriod,
-    updateReset,
     updateMenstrualCycle,
     togglePeriodDay,
     logPeriodRange,

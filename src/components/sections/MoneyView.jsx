@@ -389,6 +389,7 @@ export default function MoneyView({
   const [currency, setCurrency] = useState('COP');
   const [categoryId, setCategoryId] = useState(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
   const [note, setNote] = useState('');
+  const [formError, setFormError] = useState('');
 
   // Toggle between selected day (default clean daily view) vs full period history
   const [showAllPeriodMovements, setShowAllPeriodMovements] = useState(false);
@@ -596,10 +597,34 @@ export default function MoneyView({
     setBurstSignal({ id: Date.now(), type: 'income' });
   };
 
+  const handleIncludeSelectedDayInPeriod = () => {
+    const nextStart =
+      selectedDate < activePeriod.startDate ? selectedDate : activePeriod.startDate;
+    const nextEnd =
+      selectedDate > activePeriod.endDate ? selectedDate : activePeriod.endDate;
+    onUpdateMoneyPeriod({ startDate: nextStart, endDate: nextEnd });
+  };
+
   const handleSubmitMovement = (e) => {
     e.preventDefault();
     const num = parseFloat(amount);
-    if (!desc.trim() || Number.isNaN(num) || num <= 0) return;
+    if (!desc.trim()) {
+      setFormError(
+        isEs
+          ? 'Escribe el concepto del movimiento (ej. Almuerzo, Mercado...).'
+          : 'Enter a description for this movement.'
+      );
+      return;
+    }
+    if (Number.isNaN(num) || num <= 0) {
+      setFormError(
+        isEs
+          ? 'Ingresa un monto mayor a 0.'
+          : 'Enter an amount greater than 0.'
+      );
+      return;
+    }
+    setFormError('');
 
     const chosenCatItem =
       PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId) || PDF_EXPENSE_CATEGORY_ITEMS[0];
@@ -711,9 +736,19 @@ export default function MoneyView({
             </p>
           </div>
           {!selectedInPeriod && (
-            <span className="money-out-period-pill">
-              {isEs ? 'Día fuera del periodo actual' : 'Outside active period'}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="money-out-period-pill">
+                {isEs ? 'Día fuera del periodo actual' : 'Outside active period'}
+              </span>
+              <button
+                type="button"
+                className="btn-soft"
+                onClick={handleIncludeSelectedDayInPeriod}
+                style={{ fontSize: '0.78rem', padding: '5px 11px' }}
+              >
+                {isEs ? 'Incluir en el periodo' : 'Include in period'}
+              </button>
+            </div>
           )}
         </div>
 
@@ -731,7 +766,10 @@ export default function MoneyView({
               role="tab"
               aria-selected={entryType === id}
               className={`money-entry-tab ${cls} ${entryType === id ? 'active' : ''}`}
-              onClick={() => setEntryType(id)}
+              onClick={() => {
+                setEntryType(id);
+                if (formError) setFormError('');
+              }}
             >
               <Icon size={15} />
               <span>{label}</span>
@@ -797,7 +835,10 @@ export default function MoneyView({
                       : 'Savings movement concept...'
               }
               value={desc}
-              onChange={(e) => setDesc(e.target.value)}
+              onChange={(e) => {
+                setDesc(e.target.value);
+                if (formError) setFormError('');
+              }}
             />
 
             <input
@@ -808,7 +849,10 @@ export default function MoneyView({
               className="pill-input money-amount-input"
               placeholder={isEs ? `Monto (${CURRENCY_META[currency].short})` : `Amount (${CURRENCY_META[currency].short})`}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                if (formError) setFormError('');
+              }}
             />
 
             <button
@@ -820,6 +864,20 @@ export default function MoneyView({
               {isEs ? 'Agregar' : 'Add'}
             </button>
           </div>
+
+          {formError && (
+            <p
+              role="alert"
+              style={{
+                margin: '4px 0 0',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                color: '#B42341',
+              }}
+            >
+              {formError}
+            </p>
+          )}
 
           {/* Visual Category Grid (NO dropdown!) — shown directly below for Expenses */}
           {entryType === 'expense' && (
@@ -1341,16 +1399,16 @@ export default function MoneyView({
       </section>
 
       {/* =====================================================================
-          BLOQUE 4: TABLAS RESUMEN + MEDIDORES LÍQUIDOS + EXCEL
+          BLOQUE 4: RESUMEN UNIFICADO POR DIVISA + MEDIDORES + RESUMEN POR DÍA + EXCEL
          ===================================================================== */}
 
-      {/* TABLA 1: Distribución General por Cuenta y Moneda */}
+      {/* Resumen General y Control de Presupuesto por Divisa (unifica Tabla 1 y Tabla 2 en pantalla) */}
       <section className="glass-card pdf-table-card">
         <div className="pdf-table-head">
-          <h2>{isEs ? 'Tabla 1. Distribución General por Cuenta y Moneda' : 'Table 1. General Account & Currency Distribution'}</h2>
+          <h2>{isEs ? 'Resumen General y Presupuesto por Divisa' : 'General Overview & Spend Budget by Currency'}</h2>
           <span className="pdf-table-chip">
             <ShieldCheck size={13} />
-            {isEs ? 'Ahorros protegidos' : 'Protected savings'}
+            {periodLabel}
           </span>
         </div>
         <div className="pdf-table-scroll">
@@ -1360,9 +1418,10 @@ export default function MoneyView({
                 <th>{isEs ? 'Cuenta / Moneda' : 'Account / Currency'}</th>
                 <th>{isEs ? 'Fecha Inicial' : 'Initial Date'}</th>
                 <th>{isEs ? 'Saldo Inicial' : 'Initial Balance'}</th>
-                <th>{isEs ? 'Ahorros' : 'Savings'}</th>
-                <th>{isEs ? 'Para Gastar (Disponible)' : 'Available to Spend'}</th>
-                <th>{isEs ? 'Total Actualizado' : 'Updated Total'}</th>
+                <th>{isEs ? 'Ahorros (Protegido)' : 'Savings (Protected)'}</th>
+                <th>{isEs ? 'Gastado' : 'Spent'}</th>
+                <th>{isEs ? 'Para Gastar (Restante)' : 'Available Left'}</th>
+                <th>{isEs ? 'Total Actual' : 'Updated Total'}</th>
               </tr>
             </thead>
             <tbody>
@@ -1384,7 +1443,10 @@ export default function MoneyView({
                     <td className="pdf-col-savings">
                       <AnimatedCurrencyValue value={a.currentSavings} currency={cur} />
                     </td>
-                    <td className={a.spendRemaining < 0 ? 'pdf-col-danger' : 'pdf-col-available'}>
+                    <td className="pdf-col-spent">
+                      <AnimatedCurrencyValue value={a.totalSpent} currency={cur} />
+                    </td>
+                    <td className={`pdf-col-bold ${a.spendRemaining < 0 ? 'pdf-col-danger' : 'pdf-col-available'}`}>
                       <AnimatedCurrencyValue value={a.spendRemaining} currency={cur} />
                     </td>
                     <td className="pdf-col-bold">
@@ -1396,53 +1458,8 @@ export default function MoneyView({
             </tbody>
           </table>
         </div>
-      </section>
 
-      {/* TABLA 2: Control de Presupuesto para Gastar + 3 Medidores Líquidos */}
-      <section className="glass-card pdf-table-card">
-        <div className="pdf-table-head">
-          <h2>{isEs ? 'Tabla 2. Control de Presupuesto para Gastar' : 'Table 2. Spending Budget Control'}</h2>
-          <span className="pdf-table-chip">{periodLabel}</span>
-        </div>
-        <div className="pdf-table-scroll">
-          <table className="pdf-control-table">
-            <thead>
-              <tr>
-                <th>{isEs ? 'Cuenta / Moneda' : 'Account / Currency'}</th>
-                <th>{isEs ? 'Presupuesto Para Gastar' : 'Spend Budget'}</th>
-                <th>{isEs ? 'Total Gastado (Periodo)' : 'Total Spent (Period)'}</th>
-                <th>{isEs ? 'Saldo Restante' : 'Remaining Balance'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CURRENCIES.map((cur) => {
-                const a = periodData.accounts[cur];
-                const meta = CURRENCY_META[cur];
-                return (
-                  <tr key={cur}>
-                    <td className="pdf-col-account">
-                      <span className="money-cur-pill compact" style={{ background: meta.softBg, color: meta.tint }}>
-                        {meta.flag}
-                      </span>
-                      <strong>{meta.accountName[state.lang]}</strong>
-                    </td>
-                    <td>
-                      <AnimatedCurrencyValue value={a.spendBudgetInitial} currency={cur} />
-                    </td>
-                    <td className="pdf-col-spent">
-                      <AnimatedCurrencyValue value={a.totalSpent} currency={cur} />
-                    </td>
-                    <td className={`pdf-col-bold ${a.spendRemaining < 0 ? 'pdf-col-danger' : 'pdf-col-savings'}`}>
-                      <AnimatedCurrencyValue value={a.spendRemaining} currency={cur} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="money-gauges-grid three-gauges" style={{ marginTop: 16 }}>
+        <div className="money-gauges-grid three-gauges" style={{ marginTop: 14 }}>
           {CURRENCIES.map((cur) => {
             const a = periodData.accounts[cur];
             const meta = CURRENCY_META[cur];
@@ -1474,7 +1491,7 @@ export default function MoneyView({
       {/* TABLA 3: Resumen de Gastos por Día (Ordenado Cronológicamente) */}
       <section className="glass-card pdf-table-card">
         <div className="pdf-table-head">
-          <h2>{isEs ? 'Tabla 3. Resumen de Gastos por Día (Ordenado Cronológicamente)' : 'Table 3. Daily Expense Summary (Chronological)'}</h2>
+          <h2>{isEs ? 'Resumen de Gastos por Día (Ordenado Cronológicamente)' : 'Daily Expense Summary (Chronological)'}</h2>
           <span className="pdf-table-chip">
             {periodData.dailySummaryRows.length} {isEs ? 'días con gasto' : 'days with expenses'}
           </span>

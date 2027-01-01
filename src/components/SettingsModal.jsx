@@ -3,8 +3,7 @@ import { Download, Upload, LogOut } from 'lucide-react';
 import { SPRITES } from '../assets/sprites';
 import { SpringModal, SpringButton } from './ui/AnimateUI';
 
-export default function SettingsModal({
-  open,
+function SettingsModalForm({
   state,
   session,
   t,
@@ -50,7 +49,7 @@ export default function SettingsModal({
   };
 
   return (
-    <SpringModal open={open} onClose={onClose} ariaLabel={t.settingsTitle}>
+    <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <img src={SPRITES.heart} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />
         <div>
@@ -137,6 +136,18 @@ export default function SettingsModal({
           </SpringButton>
         </div>
       </form>
+    </>
+  );
+}
+
+export default function SettingsModal(props) {
+  const { open, onClose, t, state } = props;
+  return (
+    <SpringModal open={open} onClose={onClose} ariaLabel={t.settingsTitle}>
+      <SettingsModalForm
+        key={`${state.userName}-${state.year}-${state.wordOfYear}`}
+        {...props}
+      />
     </SpringModal>
   );
 }

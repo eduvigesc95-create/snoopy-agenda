@@ -326,15 +326,11 @@ export function computeCycleAnalytics(cycle, todayKey) {
     regularity = 'baseline';
   }
 
-  // Determine anchor period start (most recent confirmed period start OR configured lastPeriodStart)
+  // Determine anchor period start: ALWAYS trust the true start date of the latest confirmed period
+  // (only fall back to configured lastPeriodStart when no bleeding days are confirmed yet).
   const latestConfirmedStart =
     confirmedPeriods.length > 0 ? confirmedPeriods[confirmedPeriods.length - 1].start : '';
-  const anchorStart =
-    latestConfirmedStart && safe.lastPeriodStart
-      ? latestConfirmedStart >= safe.lastPeriodStart
-        ? latestConfirmedStart
-        : safe.lastPeriodStart
-      : latestConfirmedStart || safe.lastPeriodStart || '';
+  const anchorStart = latestConfirmedStart || safe.lastPeriodStart || '';
 
   const predictedPeriodSet = new Set();
   const fertileWindowSet = new Set();

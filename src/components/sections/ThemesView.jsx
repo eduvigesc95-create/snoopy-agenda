@@ -238,23 +238,6 @@ export default function ThemesView({
                     );
                   })}
                 </div>
-
-                {/* Allow choosing any other theme from the full pastel collection for this slot */}
-                <label className="theme-any-select-row">
-                  <span>{isEs ? 'O elige cualquier tema:' : 'Or pick any theme:'}</span>
-                  <select
-                    className="pill-select theme-any-select"
-                    value={selectedId}
-                    onChange={(e) => handleAssignSlot(period, e.target.value)}
-                    aria-label={`${meta.label[state.lang]} theme`}
-                  >
-                    {ALL_THEMES.map((th) => (
-                      <option key={th.id} value={th.id}>
-                        {th.name[state.lang]} ({PERIOD_META[th.period].label[state.lang]})
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </div>
             );
           })}

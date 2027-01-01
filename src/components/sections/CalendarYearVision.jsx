@@ -8,7 +8,6 @@ import {
   Clock,
   Bell,
   BellRing,
-  Check,
   ChevronDown,
   ChevronUp,
   CalendarPlus,
@@ -23,6 +22,7 @@ import {
 } from '../../store/useAgendaStore';
 import { SPRITES, resolveSprite } from '../../assets/sprites';
 import { downloadPhoneCalendarAlarm } from '../../utils/calendarExport';
+import { SpringButton, SpringCheckbox, SpringSwitch } from '../ui/AnimateUI';
 
 function sortTodosByTime(todos) {
   return [...todos].sort((a, b) => {
@@ -371,16 +371,17 @@ export function CalendarView({
                     />
                   </label>
 
-                  <label className="cal-reminder-check" htmlFor="cal-check-reminder">
-                    <input
+                  <div className="cal-reminder-check">
+                    <SpringSwitch
                       id="cal-check-reminder"
-                      type="checkbox"
+                      size="sm"
                       checked={reminder}
-                      onChange={(e) => handleToggleReminder(e.target.checked)}
+                      onCheckedChange={(checked) => handleToggleReminder(checked)}
+                      ariaLabel={isEs ? 'Activar recordatorio' : 'Toggle reminder'}
                     />
                     <Bell size={14} />
                     <span>{isEs ? 'Recordatorio' : 'Reminder'}</span>
-                  </label>
+                  </div>
                 </div>
 
                 {/* Reminder Timing & Browser Notification Controls */}
@@ -406,18 +407,16 @@ export function CalendarView({
                           {isEs ? '30 min antes' : '30 min before'}
                         </option>
                       </select>
-                      <button
-                        type="button"
+                      <SpringButton
                         id="btn-test-notification"
                         className="btn-soft cal-test-btn"
                         onClick={onTestReminder}
                       >
                         <BellRing size={13} />
                         {isEs ? 'Probar ahora' : 'Test now'}
-                      </button>
+                      </SpringButton>
                       {vapidConfigured && (
-                        <button
-                          type="button"
+                        <SpringButton
                           id="btn-test-closed-app"
                           className="btn-soft cal-test-btn"
                           onClick={onTestClosedApp}
@@ -431,7 +430,7 @@ export function CalendarView({
                             : isEs
                               ? 'Probar app cerrada (10s)'
                               : 'Test closed app (10s)'}
-                        </button>
+                        </SpringButton>
                       )}
                     </div>
                     {isIosInstallNeeded ? (
@@ -488,10 +487,10 @@ export function CalendarView({
                   </div>
                 )}
 
-                <button type="submit" id="btn-cal-save" className="btn-primary" style={{ width: '100%' }}>
+                <SpringButton type="submit" id="btn-cal-save" className="btn-primary" style={{ width: '100%' }}>
                   <Plus size={16} />
                   {isEs ? 'Guardar en este día' : 'Save to this day'}
-                </button>
+                </SpringButton>
 
                 {savedFeedback && (
                   <span className="cal-saved-msg">{savedFeedback}</span>
@@ -518,14 +517,11 @@ export function CalendarView({
               <div className="task-list">
                 {sortedTodos.map((item) => (
                   <div key={item.id} className={`task-row cal-task-item ${item.done ? 'done' : ''}`}>
-                    <button
-                      type="button"
-                      className={`check-circle ${item.done ? 'checked' : ''}`}
-                      onClick={() => onToggleTodo(selectedKey, item.id)}
-                      aria-label={item.text}
-                    >
-                      {item.done && <Check size={14} strokeWidth={3} />}
-                    </button>
+                    <SpringCheckbox
+                      checked={Boolean(item.done)}
+                      onToggle={() => onToggleTodo(selectedKey, item.id)}
+                      ariaLabel={item.text}
+                    />
                     <div className="cal-task-content">
                       <div className="cal-task-top">
                         <span className="task-text">{item.text}</span>
@@ -584,14 +580,13 @@ export function CalendarView({
             )}
           </div>
 
-          <button
-            type="button"
+          <SpringButton
             className="btn-soft"
             style={{ width: '100%', marginTop: 'auto' }}
             onClick={() => onOpenDayInToday(selectedKey)}
           >
             {s.goToDay} <ArrowRight size={15} />
-          </button>
+          </SpringButton>
         </section>
       </div>
     </div>

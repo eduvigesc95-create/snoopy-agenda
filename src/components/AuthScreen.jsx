@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Mail,
   Lock,
@@ -71,13 +71,14 @@ export default function AuthScreen({
   const [shakeKey, setShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [cloudReady, setCloudReady] = useState(false);
+  const userTouchedModeRef = useRef(false);
 
   useEffect(() => {
     let active = true;
     fetchAuthCloudStatus().then((res) => {
       if (active) {
         setCloudReady(res.cloudReady);
-        if (res.cloudReady) {
+        if (res.cloudReady && !userTouchedModeRef.current) {
           setMode('login');
         }
       }
@@ -92,6 +93,7 @@ export default function AuthScreen({
   const strength = getPasswordStrength(password);
 
   const switchMode = (nextMode) => {
+    userTouchedModeRef.current = true;
     setMode(nextMode);
     setErrorMsg('');
     setInfoNotice('');
