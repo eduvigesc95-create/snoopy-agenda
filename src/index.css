@@ -5362,7 +5362,7 @@ textarea {
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--surface-strong);
   border: 1.5px solid var(--surface-border);
   box-shadow: var(--shadow-card);
 }
@@ -5376,16 +5376,19 @@ textarea {
   border-radius: var(--radius-pill);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--ink-muted);
-  transition: color 0.18s ease;
+  color: var(--ink);
+  opacity: 0.82;
+  transition: color 0.18s ease, opacity 0.18s ease;
 }
 
 .aui-tab-trigger:hover:not(.is-active) {
   color: var(--ink);
+  opacity: 1;
 }
 
 .aui-tab-trigger.is-active {
   color: #ffffff;
+  opacity: 1;
 }
 
 .aui-tab-pill {
@@ -5524,14 +5527,16 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 11px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
-  font-size: 0.74rem;
+  background: var(--surface-strong);
+  border: 1.5px solid var(--surface-border);
+  box-shadow: var(--shadow-card);
+  font-size: 0.76rem;
   font-weight: 800;
 }
 
 .cycle-anon-chip {
-  background: rgba(58, 42, 82, 0.12);
   color: var(--ink);
 }
 
@@ -5564,7 +5569,7 @@ textarea {
   padding: 12px;
   border-radius: 16px;
   border: 2px solid var(--surface-border);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--ink);
   text-align: left;
 }
@@ -5581,16 +5586,16 @@ textarea {
 }
 
 .cycle-mode-focus {
-  font-size: 0.73rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--accent-text);
 }
 
 .cycle-mode-desc {
   margin: 0;
-  font-size: 0.73rem;
+  font-size: 0.74rem;
   color: var(--ink-muted);
-  line-height: 1.35;
+  line-height: 1.38;
 }
 
 .cycle-setup-inputs-grid {
@@ -5607,7 +5612,7 @@ textarea {
   flex-wrap: wrap;
 }
 
-/* Sub-Nav Controls */
+/* Sub-Nav Controls (sits directly over sky — keep solid frosted pills for night themes!) */
 .cycle-top-controls {
   display: flex;
   align-items: center;
@@ -5621,6 +5626,19 @@ textarea {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.cycle-top-controls .btn-soft {
+  background: var(--surface-strong);
+  border: 1.5px solid var(--surface-border);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.cycle-top-controls .btn-soft:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 .cycle-tab-stack {
@@ -5665,7 +5683,7 @@ textarea {
 .cycle-ring-badge {
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  font-size: 0.67rem;
+  font-size: 0.68rem;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -5678,7 +5696,7 @@ textarea {
 }
 
 .cycle-ring-sub {
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   font-weight: 600;
   color: var(--ink-muted);
   line-height: 1.25;
@@ -5701,24 +5719,28 @@ textarea {
 }
 
 .cycle-chance-pill.is-low {
-  background: rgba(98, 68, 86, 0.1);
+  background: #F4F1F6;
+  border: 1px solid var(--surface-border);
   color: var(--ink);
 }
 
 .cycle-chance-pill.is-medium {
-  background: rgba(13, 148, 136, 0.14);
-  color: #0f766e;
+  background: #E8F8F5;
+  border: 1px solid rgba(12, 122, 112, 0.3);
+  color: #0A5E57;
 }
 
 .cycle-chance-pill.is-high {
-  background: rgba(13, 148, 136, 0.22);
-  color: #0c5e58;
+  background: #DDF4F0;
+  border: 1px solid rgba(12, 122, 112, 0.42);
+  color: #084D47;
   font-weight: 700;
 }
 
 .cycle-chance-pill.is-pregnancy {
-  background: rgba(139, 92, 246, 0.14);
-  color: #6d28d9;
+  background: #F1EBFE;
+  border: 1px solid rgba(112, 66, 214, 0.32);
+  color: #5225B3;
 }
 
 .cycle-phase-mini-box {
@@ -5736,15 +5758,16 @@ textarea {
 
 .cycle-phase-mini-box p {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   color: var(--ink);
   line-height: 1.45;
 }
 
 .cycle-phase-tip {
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--ink);
+  opacity: 0.88;
 }
 
 .cycle-hero-btn-row {
@@ -5830,21 +5853,21 @@ textarea {
 }
 
 .cycle-summary-chip.is-period {
-  background: rgba(217, 56, 96, 0.14);
-  border-color: rgba(217, 56, 96, 0.36);
-  color: #a61e44;
+  background: #FDF0F3;
+  border-color: rgba(196, 40, 81, 0.42);
+  color: #8F1739;
 }
 
 .cycle-summary-chip.is-fertile {
-  background: rgba(13, 148, 136, 0.14);
-  border-color: rgba(13, 148, 136, 0.36);
-  color: #0d6e66;
+  background: #E8F8F5;
+  border-color: rgba(12, 122, 112, 0.42);
+  color: #095750;
 }
 
 .cycle-summary-chip.is-mood {
-  background: rgba(139, 92, 246, 0.13);
-  border-color: rgba(139, 92, 246, 0.34);
-  color: #5b21b6;
+  background: #F3EEFE;
+  border-color: rgba(112, 66, 214, 0.38);
+  color: #4E22A8;
 }
 
 .cycle-today-note {
@@ -5888,7 +5911,7 @@ textarea {
   position: relative;
   min-height: 52px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.92);
   border: 1.5px solid var(--surface-border);
   display: flex;
   flex-direction: column;
@@ -5905,31 +5928,31 @@ textarea {
 
 /* Confirmed period: solid red drop & solid crimson border */
 .cycle-cal-day.is-confirmed-period {
-  background: rgba(217, 56, 96, 0.16);
-  border: 2px solid #d93860;
-  color: #9b1c40;
+  background: #FDE9EE;
+  border: 2px solid #C42851;
+  color: #881636;
 }
 
 /* Predicted period: dashed crimson border */
 .cycle-cal-day.is-predicted-period {
-  background: rgba(217, 56, 96, 0.08);
-  border: 2px dashed #d93860;
-  color: #a82046;
+  background: #FFF4F6;
+  border: 2px dashed #C42851;
+  color: #8F183A;
 }
 
 /* Fertile window: turquoise highlight */
 .cycle-cal-day.is-fertile {
-  background: rgba(13, 148, 136, 0.15);
-  border-color: rgba(13, 148, 136, 0.5);
-  color: #0d665f;
+  background: #E8F8F5;
+  border-color: rgba(12, 122, 112, 0.52);
+  color: #095750;
 }
 
 /* Estimated ovulation day: enclosed in a dashed turquoise circle */
 .cycle-cal-day.is-ovulation {
   border-radius: 999px;
-  background: rgba(13, 148, 136, 0.24);
-  border: 2.5px dashed #0d9488;
-  color: #084f49;
+  background: #D9F4EE;
+  border: 2.5px dashed #0C7A70;
+  color: #07443F;
   font-weight: 800;
 }
 
@@ -5942,7 +5965,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #d93860;
+  color: #B52048;
 }
 
 .cycle-log-mini-dot {
@@ -5952,7 +5975,7 @@ textarea {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #8b5cf6;
+  background: #7042D6;
 }
 
 .cycle-cal-legend {
@@ -5981,24 +6004,24 @@ textarea {
 }
 
 .cycle-legend-chip.solid-red {
-  background: rgba(217, 56, 96, 0.25);
-  border: 2px solid #d93860;
+  background: #FDE9EE;
+  border: 2px solid #C42851;
 }
 
 .cycle-legend-chip.dashed-red {
-  background: rgba(217, 56, 96, 0.08);
-  border: 2px dashed #d93860;
+  background: #FFF4F6;
+  border: 2px dashed #C42851;
 }
 
 .cycle-legend-chip.fertile-teal {
-  background: rgba(13, 148, 136, 0.22);
-  border: 2px solid #0d9488;
+  background: #E8F8F5;
+  border: 2px solid #0C7A70;
 }
 
 .cycle-legend-chip.ovulation-ring {
   border-radius: 50%;
-  background: rgba(13, 148, 136, 0.24);
-  border: 2px dashed #0d9488;
+  background: #D9F4EE;
+  border: 2px dashed #0C7A70;
 }
 
 .cycle-upcoming-grid {
@@ -6010,21 +6033,21 @@ textarea {
 .cycle-upcoming-card {
   padding: 11px 13px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid var(--surface-border);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.77rem;
+  font-size: 0.78rem;
 }
 
 .cycle-up-period {
   font-weight: 800;
-  color: #a61e44;
+  color: #8F1739;
 }
 
 .cycle-up-fertile {
-  color: #0d665f;
+  color: #095750;
   font-weight: 600;
 }
 
@@ -6189,9 +6212,9 @@ textarea {
   gap: 9px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(13, 148, 136, 0.12);
-  border: 1px solid rgba(13, 148, 136, 0.3);
-  color: #0b5751;
+  background: #E8F8F5;
+  border: 1px solid rgba(12, 122, 112, 0.34);
+  color: #084D47;
   font-size: 0.83rem;
   line-height: 1.45;
   font-weight: 600;
@@ -6221,11 +6244,12 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
+  gap: 8px;
   padding: 10px 13px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px dashed var(--accent);
+  color: var(--ink);
   font-size: 0.82rem;
 }
 
@@ -6262,7 +6286,7 @@ textarea {
   flex-wrap: wrap;
   padding: 10px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.85);
   border: 1px solid var(--surface-border);
 }
 
@@ -6292,6 +6316,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* PIN Lock Pad */
@@ -6304,6 +6329,12 @@ textarea {
   text-align: center;
   gap: 14px;
   padding: 28px 24px;
+  color: var(--ink);
+}
+
+.cycle-pin-lock-card h2 {
+  margin: 0;
+  color: var(--ink);
 }
 
 .cycle-pin-lock-icon {
@@ -6350,7 +6381,7 @@ textarea {
 .cycle-pin-key {
   height: 54px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.94);
   border: 1.5px solid var(--surface-border);
   font-size: 1.15rem;
   font-weight: 800;
@@ -6373,6 +6404,7 @@ textarea {
   margin: 0 0 2px;
   font-family: var(--font-display);
   font-size: 1.18rem;
+  color: var(--ink);
 }
 
 .cycle-sheet-scroll {
@@ -6401,7 +6433,7 @@ textarea {
   gap: 6px;
   padding: 7px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.94);
   border: 1.5px solid var(--surface-border);
   font-size: 0.79rem;
   font-weight: 700;
@@ -6415,18 +6447,21 @@ textarea {
 }
 
 .cycle-log-chip.active.is-period {
-  background: #d93860;
-  border-color: #d93860;
+  background: #B8234A;
+  border-color: #B8234A;
+  color: #ffffff;
 }
 
 .cycle-log-chip.active.is-fertile {
-  background: #0d9488;
-  border-color: #0d9488;
+  background: #0C7A70;
+  border-color: #0C7A70;
+  color: #ffffff;
 }
 
 .cycle-log-chip.active.is-mood {
-  background: #7c3aed;
-  border-color: #7c3aed;
+  background: #6533C9;
+  border-color: #6533C9;
+  color: #ffffff;
 }
 
 .cycle-log-two-col {

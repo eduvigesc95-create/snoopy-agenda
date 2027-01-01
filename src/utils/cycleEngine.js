@@ -10,7 +10,8 @@ export const CYCLE_MODES = [
       es: 'Cuenta regresiva al período, alertas SPM, ventana fértil y patrones de síntomas.',
       en: 'Period countdown, PMS alerts, fertile window, and symptom patterns.',
     },
-    accent: '#D93860',
+    accent: '#C42851',
+    textColor: '#961A3B',
   },
   {
     id: 'conceive',
@@ -21,7 +22,8 @@ export const CYCLE_MODES = [
       es: 'Probabilidad diaria de embarazo, tests de ovulación (LH), curva BBT y flujo cervical.',
       en: 'Daily pregnancy chance, LH ovulation tests, BBT curve, and cervical fluid.',
     },
-    accent: '#0E9488',
+    accent: '#0C7A70',
+    textColor: '#0A5E57',
   },
   {
     id: 'pregnancy',
@@ -32,7 +34,8 @@ export const CYCLE_MODES = [
       es: 'Semanas y días, tamaño del bebé con frutas, control de peso y síntomas por trimestre.',
       en: 'Weeks & days counter, baby fruit size, weight tracking, and trimester symptoms.',
     },
-    accent: '#8B5CF6',
+    accent: '#7042D6',
+    textColor: '#5225B3',
   },
   {
     id: 'perimenopause',
@@ -43,7 +46,8 @@ export const CYCLE_MODES = [
       es: 'Sofocos, sueño, estado de ánimo y monitoreo de ciclos irregulares.',
       en: 'Hot flashes, sleep shifts, mood tracking, and irregular cycle monitoring.',
     },
-    accent: '#D97706',
+    accent: '#B45309',
+    textColor: '#853D06',
   },
 ];
 
@@ -113,8 +117,9 @@ export const CONTRACEPTIVE_OPTIONS = [
 export const PHASE_DETAILS = {
   menstrual: {
     id: 'menstrual',
-    color: '#D93860',
-    softBg: 'rgba(217, 56, 96, 0.12)',
+    color: '#C42851',
+    textColor: '#961A3B',
+    softBg: '#FDF0F3',
     title: { es: 'Fase Menstrual', en: 'Menstrual Phase' },
     hormones: {
       es: 'Estrógeno y progesterona están en sus niveles más bajos mientras se renueva el endometrio.',
@@ -127,8 +132,9 @@ export const PHASE_DETAILS = {
   },
   follicular: {
     id: 'follicular',
-    color: '#3B7AD9',
-    softBg: 'rgba(59, 122, 217, 0.12)',
+    color: '#2B64BA',
+    textColor: '#1B468A',
+    softBg: '#EFF5FD',
     title: { es: 'Fase Folicular', en: 'Follicular Phase' },
     hormones: {
       es: 'La FSH estimula los folículos y el estrógeno comienza a subir de forma constante.',
@@ -141,8 +147,9 @@ export const PHASE_DETAILS = {
   },
   ovulatory: {
     id: 'ovulatory',
-    color: '#0D9488',
-    softBg: 'rgba(13, 148, 136, 0.13)',
+    color: '#0C7A70',
+    textColor: '#0A5E57',
+    softBg: '#ECF9F7',
     title: { es: 'Fase Ovulatoria · Ventana Fértil', en: 'Ovulatory Phase · Fertile Window' },
     hormones: {
       es: 'Pico de estrógeno y hormona luteinizante (LH) que desencadena la liberación del óvulo.',
@@ -155,8 +162,9 @@ export const PHASE_DETAILS = {
   },
   luteal: {
     id: 'luteal',
-    color: '#8B5CF6',
-    softBg: 'rgba(139, 92, 246, 0.12)',
+    color: '#7042D6',
+    textColor: '#5225B3',
+    softBg: '#F4F0FE',
     title: { es: 'Fase Lútea', en: 'Luteal Phase' },
     hormones: {
       es: 'Predomina la progesterona para preparar el cuerpo; al final de esta fase puede bajar y aparecer SPM.',
@@ -169,8 +177,9 @@ export const PHASE_DETAILS = {
   },
   unknown: {
     id: 'unknown',
-    color: '#D93860',
-    softBg: 'rgba(217, 56, 96, 0.11)',
+    color: '#C42851',
+    textColor: '#961A3B',
+    softBg: '#FDF0F3',
     title: { es: 'Calibrando tu ciclo', en: 'Calibrating your cycle' },
     hormones: {
       es: 'Aún no has registrado una fecha de inicio de período. Marca un día en el calendario o configura tu último período.',

@@ -63,6 +63,8 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
   // Ring progress calculation
   let ringPct = 15;
   let ringColor = phaseInfo.color;
+  let ringTextColor = phaseInfo.textColor || '#961A3B';
+  let ringSoftBg = phaseInfo.softBg || '#FDF0F3';
   let mainTitle = '';
   let mainSubtitle = '';
   let badgeText = '';
@@ -70,7 +72,9 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
   if (mode === 'pregnancy' && pregnancyInfo) {
     const baby = getBabySizeForWeek(pregnancyInfo.weeks, isEs ? 'es' : 'en');
     ringPct = Math.max(4, pregnancyInfo.progressPct);
-    ringColor = '#8B5CF6';
+    ringColor = '#7042D6';
+    ringTextColor = '#5225B3';
+    ringSoftBg = '#F4F0FE';
     mainTitle = isEs
       ? `${pregnancyInfo.weeks} sem · ${pregnancyInfo.days} d`
       : `${pregnancyInfo.weeks}w · ${pregnancyInfo.days}d`;
@@ -80,14 +84,18 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
       : `Trimester ${pregnancyInfo.trimester} · ${pregnancyInfo.daysRemaining} days left`;
   } else if (!analytics.anchorStart) {
     ringPct = 12;
-    ringColor = '#D93860';
+    ringColor = '#C42851';
+    ringTextColor = '#961A3B';
+    ringSoftBg = '#FDF0F3';
     mainTitle = isEs ? 'Listo para empezar' : 'Ready to start';
     mainSubtitle = isEs ? 'Registra tu último período o toca +' : 'Log your last period or tap +';
     badgeText = isEs ? 'Calibración automática' : 'Auto-calibration';
   } else if (todayStatus.isPeriodToday) {
     const periodDayNum = Math.min(effectivePeriodLength, todayStatus.cycleDay || 1);
     ringPct = Math.min(100, Math.round((periodDayNum / effectivePeriodLength) * 100));
-    ringColor = '#D93860';
+    ringColor = '#C42851';
+    ringTextColor = '#961A3B';
+    ringSoftBg = '#FDF0F3';
     mainTitle = isEs ? `Período · Día ${periodDayNum}` : `Period · Day ${periodDayNum}`;
     mainSubtitle = isEs
       ? `Día ${todayStatus.cycleDay} del ciclo · Sangrado confirmado`
@@ -95,7 +103,9 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
     badgeText = isEs ? 'Fase Menstrual' : 'Menstrual Phase';
   } else if (todayStatus.isLate) {
     ringPct = 100;
-    ringColor = '#D97706';
+    ringColor = '#B45309';
+    ringTextColor = '#853D06';
+    ringSoftBg = '#FEF5E7';
     mainTitle = isEs
       ? `Retraso de ${todayStatus.lateDays} ${todayStatus.lateDays === 1 ? 'día' : 'días'}`
       : `${todayStatus.lateDays} ${todayStatus.lateDays === 1 ? 'day' : 'days'} late`;
@@ -105,7 +115,9 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
     badgeText = isEs ? '¿Ya llegó tu período?' : 'Did your period start?';
   } else if (todayStatus.isOvulationToday) {
     ringPct = Math.min(100, Math.round(((todayStatus.cycleDay || 14) / effectiveCycleLength) * 100));
-    ringColor = '#0D9488';
+    ringColor = '#0C7A70';
+    ringTextColor = '#0A5E57';
+    ringSoftBg = '#ECF9F7';
     mainTitle = isEs ? 'Día de Ovulación' : 'Ovulation Day';
     mainSubtitle = isEs
       ? `Día ${todayStatus.cycleDay} del ciclo · Fertilidad máxima`
@@ -113,7 +125,9 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
     badgeText = isEs ? 'Probabilidad de embarazo: Alta' : 'Pregnancy chance: High';
   } else if (todayStatus.isFertileToday) {
     ringPct = Math.min(100, Math.round(((todayStatus.cycleDay || 12) / effectiveCycleLength) * 100));
-    ringColor = '#0D9488';
+    ringColor = '#0C7A70';
+    ringTextColor = '#0A5E57';
+    ringSoftBg = '#ECF9F7';
     mainTitle =
       todayStatus.daysUntilOvulation === 1
         ? isEs
@@ -128,7 +142,9 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
     badgeText = isEs ? 'Ventana Fértil' : 'Fertile Window';
   } else {
     ringPct = Math.min(100, Math.round(((todayStatus.cycleDay || 1) / effectiveCycleLength) * 100));
-    ringColor = todayStatus.isPmsWindow ? '#8B5CF6' : phaseInfo.color;
+    ringColor = todayStatus.isPmsWindow ? '#7042D6' : phaseInfo.color;
+    ringTextColor = todayStatus.isPmsWindow ? '#5225B3' : phaseInfo.textColor || '#961A3B';
+    ringSoftBg = todayStatus.isPmsWindow ? '#F4F0FE' : phaseInfo.softBg || '#FDF0F3';
     const dLeft = Math.max(0, todayStatus.daysUntilNextPeriod ?? 0);
     mainTitle =
       dLeft === 0
@@ -187,7 +203,7 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
             />
           </svg>
           <div className="cycle-ring-center">
-            <span className="cycle-ring-badge" style={{ background: `${ringColor}1F`, color: ringColor }}>
+            <span className="cycle-ring-badge" style={{ background: ringSoftBg, color: ringTextColor }}>
               {badgeText}
             </span>
             <motion.strong
@@ -236,8 +252,8 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
             )}
           </div>
 
-          <div className="cycle-phase-mini-box" style={{ borderColor: `${ringColor}40`, background: `${ringColor}10` }}>
-            <strong style={{ color: ringColor }}>
+          <div className="cycle-phase-mini-box" style={{ borderColor: `${ringColor}55`, background: ringSoftBg }}>
+            <strong style={{ color: ringTextColor }}>
               {mode === 'pregnancy'
                 ? isEs
                   ? `Trimestre ${pregnancyInfo?.trimester || 1} · Monitoreo Gestacional`
@@ -596,7 +612,13 @@ export default function CycleView({
       <div className="page-header">
         <div>
           <div className="cycle-header-badges">
-            <span className="cycle-mode-chip" style={{ background: `${activeModeMeta.accent}1C`, color: activeModeMeta.accent }}>
+            <span
+              className="cycle-mode-chip"
+              style={{
+                borderColor: activeModeMeta.accent,
+                color: activeModeMeta.textColor || activeModeMeta.accent,
+              }}
+            >
               {activeModeMeta.emoji} {activeModeMeta.label[state.lang]}
             </span>
             {cycle.privacy?.anonymousMode && (
@@ -653,7 +675,15 @@ export default function CycleView({
                     key={m.id}
                     type="button"
                     className={`cycle-mode-card ${active ? 'active' : ''}`}
-                    style={active ? { borderColor: m.accent, background: `${m.accent}14` } : undefined}
+                    style={
+                      active
+                        ? {
+                            borderColor: m.accent,
+                            background: '#ffffff',
+                            boxShadow: `0 0 0 3px ${m.accent}24, 0 8px 18px rgba(24, 16, 36, 0.08)`,
+                          }
+                        : undefined
+                    }
                     onClick={() => setDraftMode(m.id)}
                     whileHover={{ y: -2, scale: 1.015 }}
                     whileTap={{ scale: 0.97 }}
