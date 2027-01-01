@@ -279,6 +279,52 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
     await cancelBackgroundPush(messageId);
   }, []);
 
+  const triggerTestReminder = useCallback(async () => {
+    let currentPerm = getNotificationPermission();
+    if (currentPerm === 'default' && !isIosInstallNeeded) {
+      currentPerm = await requestPermission();
+    }
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+
+    const sentNative = await showNotification({
+      dateKey: formatDateKey(now),
+      todoId: null,
+      text:
+        lang === 'es'
+          ? '¡Así llegan tus recordatorios de Snoopy a tu teléfono!'
+          : 'This is how Snoopy reminders arrive on your phone!',
+      notes:
+        lang === 'es'
+          ? 'Toca la notificación para volver a tu checklist.'
+          : 'Tap the notification to jump right back to your checklist.',
+      time: `${hh}:${mm}`,
+      isTest: true,
+    });
+
+    if (sentNative) {
+      flashStatus(
+        lang === 'es'
+          ? '¡Notificación enviada a la barra de tu teléfono!'
+          : 'System notification sent to your device!'
+      );
+    } else if (isIosInstallNeeded) {
+      flashStatus(
+        lang === 'es'
+          ? 'En iPhone, agrega la agenda a tu Pantalla de Inicio (Compartir → Agregar a pantalla de inicio) para recibir notificaciones del sistema.'
+          : 'On iPhone, add this app to your Home Screen (Share → Add to Home Screen) to receive native notifications.'
+      );
+    } else if (currentPerm === 'denied') {
+      flashStatus(
+        lang === 'es'
+          ? 'Las notificaciones están bloqueadas en tu navegador. Actívalas en Ajustes del sitio.'
+          : 'System notifications are blocked in your browser. Enable them in Site Settings.'
+      );
+    }
+  }, [flashStatus, isIosInstallNeeded, lang, requestPermission, showNotification]);
+
   // Test Push after 10 seconds so the user can close the app / lock phone and verify real background delivery!
   const triggerClosedAppTest = useCallback(async () => {
     if (isIosInstallNeeded) {
@@ -337,53 +383,7 @@ export function useReminders({ days, enabled, lang, onMarkFired }) {
     } finally {
       setBgTestPending(false);
     }
-  }, [ensureSubscriptionNow, flashStatus, isIosInstallNeeded, lang, pushSubscription, requestPermission]);
-
-  const triggerTestReminder = useCallback(async () => {
-    let currentPerm = getNotificationPermission();
-    if (currentPerm === 'default' && !isIosInstallNeeded) {
-      currentPerm = await requestPermission();
-    }
-
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-
-    const sentNative = await showNotification({
-      dateKey: formatDateKey(now),
-      todoId: null,
-      text:
-        lang === 'es'
-          ? '¡Así llegan tus recordatorios de Snoopy a tu teléfono!'
-          : 'This is how Snoopy reminders arrive on your phone!',
-      notes:
-        lang === 'es'
-          ? 'Toca la notificación para volver a tu checklist.'
-          : 'Tap the notification to jump right back to your checklist.',
-      time: `${hh}:${mm}`,
-      isTest: true,
-    });
-
-    if (sentNative) {
-      flashStatus(
-        lang === 'es'
-          ? '¡Notificación enviada a la barra de tu teléfono!'
-          : 'System notification sent to your device!'
-      );
-    } else if (isIosInstallNeeded) {
-      flashStatus(
-        lang === 'es'
-          ? 'En iPhone, agrega la agenda a tu Pantalla de Inicio (Compartir → Agregar a pantalla de inicio) para recibir notificaciones del sistema.'
-          : 'On iPhone, add this app to your Home Screen (Share → Add to Home Screen) to receive native notifications.'
-      );
-    } else if (currentPerm === 'denied') {
-      flashStatus(
-        lang === 'es'
-          ? 'Las notificaciones están bloqueadas en tu navegador. Actívalas en Ajustes del sitio.'
-          : 'System notifications are blocked in your browser. Enable them in Site Settings.'
-      );
-    }
-  }, [flashStatus, isIosInstallNeeded, lang, requestPermission, showNotification]);
+  }, [ensureSubscriptionNow, flashStatus, isIosInstallNeeded, lang, pushSubscription, requestPermission, triggerTestReminder]);
 
   // Foreground local fallback check (in case user hasn't configured QStash yet or has app open)
   useEffect(() => {

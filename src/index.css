@@ -7223,3 +7223,44 @@ textarea {
     min-width: 0;
   }
 }
+
+/* Cycle Reset-to-Zero Controls (WCAG AA high-contrast across all 8 themes) */
+.cycle-reset-card {
+  border: 1.5px solid rgba(184, 35, 74, 0.34);
+}
+
+.cycle-reset-trigger-btn {
+  background: #FDF0F3 !important;
+  border: 1.5px solid rgba(184, 35, 74, 0.38) !important;
+  color: #8F1739 !important;
+}
+
+.cycle-reset-trigger-btn:hover {
+  background: #B8234A !important;
+  border-color: #B8234A !important;
+  color: #ffffff !important;
+}
+
+.cycle-reset-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #FDF0F3;
+  border: 1.5px solid rgba(184, 35, 74, 0.42);
+  color: #881636;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.cycle-reset-danger-btn {
+  background: #B8234A !important;
+  color: #ffffff !important;
+}
+
+.cycle-reset-danger-btn:hover {
+  background: #961A3B !important;
+}

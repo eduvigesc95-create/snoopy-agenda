@@ -24,6 +24,7 @@ import {
   EyeOff,
   Baby,
   AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import { parseDateKey } from '../../store/useAgendaStore';
 import {
@@ -154,9 +155,14 @@ function CycleHeroRing({ analytics, isEs, onLogPeriodToday, onToggleTodayPeriod,
         : isEs
           ? `Período en ${dLeft} ${dLeft === 1 ? 'día' : 'días'}`
           : `Period in ${dLeft} ${dLeft === 1 ? 'day' : 'days'}`;
-    mainSubtitle = isEs
-      ? `Día ${todayStatus.cycleDay} de ${effectiveCycleLength} · Próximo: ${todayStatus.nextPeriodDate || '—'}`
-      : `Day ${todayStatus.cycleDay} of ${effectiveCycleLength} · Next: ${todayStatus.nextPeriodDate || '—'}`;
+    mainSubtitle =
+      todayStatus.cycleDay != null
+        ? isEs
+          ? `Día ${todayStatus.cycleDay} de ${effectiveCycleLength} · Próximo: ${todayStatus.nextPeriodDate || '—'}`
+          : `Day ${todayStatus.cycleDay} of ${effectiveCycleLength} · Next: ${todayStatus.nextPeriodDate || '—'}`
+        : isEs
+          ? `Inicio previsto: ${todayStatus.nextPeriodDate || '—'}`
+          : `Planned start: ${todayStatus.nextPeriodDate || '—'}`;
     badgeText = todayStatus.isPmsWindow
       ? isEs
         ? 'Alerta SPM · Próximo período'
@@ -410,6 +416,7 @@ export default function CycleView({
   onTogglePeriodDay,
   onLogPeriodRange,
   onUpdateCycleDailyLog,
+  onResetMenstrualCycle,
 }) {
   const isEs = state.lang === 'es';
   const cycle = state.menstrualCycle || EMPTY_CYCLE;
@@ -424,6 +431,7 @@ export default function CycleView({
   // Sub-tabs: 'today' | 'calendar' | 'patterns' | 'guide'
   const [subTab, setSubTab] = useState('today');
   const [showOnboardingEditor, setShowOnboardingEditor] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   // Onboarding / Setup drafts
   const [draftMode, setDraftMode] = useState(cycle.mode || 'track');
@@ -438,9 +446,11 @@ export default function CycleView({
   const [viewMonth, setViewMonth] = useState(todayDt.getMonth());
   const [editPeriodsMode, setEditPeriodsMode] = useState(false);
 
-  // Quick Daily Log Sheet (Flo `+` button)
+  // Quick Daily Log Sheet (Flo `+` button) & buffered biometric inputs (prevent premature clamping mid-typing)
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [logDate, setLogDate] = useState(todayKey);
+  const [weightDraft, setWeightDraft] = useState('');
+  const [bbtDraft, setBbtDraft] = useState('');
 
   // Guided Health Assistant interactive selection
   const [activeCheckId, setActiveCheckId] = useState('delay');
@@ -451,9 +461,39 @@ export default function CycleView({
   const [newPinDraft, setNewPinDraft] = useState('');
   const [pinSavedMsg, setPinSavedMsg] = useState(false);
 
+  const syncBiometricDraftsForDate = (targetKey) => {
+    const rec = cycle.dailyLogs?.[targetKey];
+    setWeightDraft(rec?.weightKg != null ? String(rec.weightKg) : '');
+    setBbtDraft(rec?.bbt != null ? String(rec.bbt) : '');
+  };
+
   const openQuickLogForDate = (targetKey) => {
-    setLogDate(targetKey || todayKey);
+    const key = targetKey || todayKey;
+    setLogDate(key);
+    syncBiometricDraftsForDate(key);
     setLogModalOpen(true);
+  };
+
+  const handleConfirmResetCycle = () => {
+    if (typeof onResetMenstrualCycle === 'function') {
+      onResetMenstrualCycle();
+    }
+    setDraftMode('track');
+    setDraftLastStart('');
+    setDraftDueDate('');
+    setDraftCycleLen(28);
+    setDraftPeriodLen(5);
+    setSubTab('today');
+    setShowOnboardingEditor(false);
+    setEditPeriodsMode(false);
+    setLogModalOpen(false);
+    setUnlockedSession(false);
+    setPinEntry('');
+    setPinError(false);
+    setNewPinDraft('');
+    setConfirmResetOpen(false);
+    setWeightDraft('');
+    setBbtDraft('');
   };
 
   const activeLog = cycle.dailyLogs?.[logDate] || {
@@ -764,14 +804,44 @@ export default function CycleView({
             </div>
 
             <div className="cycle-setup-actions">
-              <SpringButton className="btn-soft" onClick={() => handleSaveOnboarding(true)}>
-                {isEs ? 'No recuerdo la fecha (omitir y calibrar después)' : "Don't remember date (skip for now)"}
-              </SpringButton>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <SpringButton className="btn-soft" onClick={() => handleSaveOnboarding(true)}>
+                  {isEs ? 'No recuerdo la fecha (omitir y calibrar después)' : "Don't remember date (skip for now)"}
+                </SpringButton>
+                {cycle.onboarded && !confirmResetOpen && (
+                  <SpringButton
+                    className="btn-soft cycle-reset-trigger-btn"
+                    onClick={() => setConfirmResetOpen(true)}
+                  >
+                    <RotateCcw size={14} />
+                    {isEs ? 'Reiniciar todo a cero' : 'Reset all to zero'}
+                  </SpringButton>
+                )}
+              </div>
               <SpringButton className="btn-primary" onClick={() => handleSaveOnboarding(false)}>
                 <Check size={16} />
                 {isEs ? 'Guardar y calcular predicciones' : 'Save & calculate predictions'}
               </SpringButton>
             </div>
+
+            {cycle.onboarded && confirmResetOpen && (
+              <div className="cycle-reset-confirm-bar" role="alert">
+                <span>
+                  {isEs
+                    ? '¿Reiniciar el ciclo desde cero? Se borrarán fechas, historial, síntomas diarios y PIN.'
+                    : 'Reset cycle from scratch? This clears dates, period history, daily symptoms, and PIN.'}
+                </span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <SpringButton className="btn-soft" onClick={() => setConfirmResetOpen(false)}>
+                    {isEs ? 'Cancelar' : 'Cancel'}
+                  </SpringButton>
+                  <SpringButton className="btn-primary cycle-reset-danger-btn" onClick={handleConfirmResetCycle}>
+                    <RotateCcw size={14} />
+                    {isEs ? 'Sí, reiniciar a cero' : 'Yes, reset to zero'}
+                  </SpringButton>
+                </div>
+              </div>
+            )}
           </motion.section>
         )}
       </AnimatePresence>
@@ -1679,6 +1749,50 @@ export default function CycleView({
                 </div>
               </section>
             </div>
+
+            {/* Reset Menstrual Cycle to Zero (Clean Fresh Start) */}
+            <section className="glass-card cycle-reset-card">
+              <div className="cycle-card-head-row" style={{ marginBottom: 0 }}>
+                <div>
+                  <h2 className="card-title" style={{ marginBottom: 4 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                      <RotateCcw size={17} color="#B8234A" />
+                      {isEs ? 'Reiniciar Ciclo Menstrual' : 'Reset Menstrual Cycle'}
+                    </span>
+                  </h2>
+                  <p className="themes-helper-text">
+                    {isEs
+                      ? 'Borra todas las fechas de período, registros diarios, síntomas, curva BBT y PIN para volver al inicio desde cero.'
+                      : 'Clears all period dates, daily logs, symptoms, BBT curve, and PIN to start fresh from zero.'}
+                  </p>
+                </div>
+
+                {!confirmResetOpen ? (
+                  <SpringButton
+                    id="btn-cycle-reset"
+                    className="btn-soft cycle-reset-trigger-btn"
+                    onClick={() => setConfirmResetOpen(true)}
+                  >
+                    <RotateCcw size={15} />
+                    {isEs ? 'Reiniciar desde cero' : 'Reset to zero'}
+                  </SpringButton>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <SpringButton className="btn-soft" onClick={() => setConfirmResetOpen(false)}>
+                      {isEs ? 'Cancelar' : 'Cancel'}
+                    </SpringButton>
+                    <SpringButton
+                      id="btn-cycle-reset-confirm"
+                      className="btn-primary cycle-reset-danger-btn"
+                      onClick={handleConfirmResetCycle}
+                    >
+                      <RotateCcw size={15} />
+                      {isEs ? 'Sí, borrar y reiniciar' : 'Yes, clear & reset'}
+                    </SpringButton>
+                  </div>
+                )}
+              </div>
+            </section>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1704,7 +1818,12 @@ export default function CycleView({
               type="date"
               className="pill-input money-date-compact"
               value={logDate}
-              onChange={(e) => e.target.value && setLogDate(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value) {
+                  setLogDate(e.target.value);
+                  syncBiometricDraftsForDate(e.target.value);
+                }
+              }}
             />
             <SpringButton className="icon-mini-btn" onClick={() => setLogModalOpen(false)} aria-label="Cerrar">
               <X size={18} />
@@ -1906,12 +2025,30 @@ export default function CycleView({
                   max="250"
                   className="pill-input"
                   placeholder="58.5"
-                  value={activeLog.weightKg ?? ''}
-                  onChange={(e) =>
-                    onUpdateCycleDailyLog(logDate, {
-                      weightKg: e.target.value === '' ? null : parseFloat(e.target.value),
-                    })
-                  }
+                  value={weightDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setWeightDraft(raw);
+                    if (raw === '') {
+                      onUpdateCycleDailyLog(logDate, { weightKg: null });
+                    } else {
+                      const num = parseFloat(raw);
+                      if (!Number.isNaN(num) && num >= 20 && num <= 250) {
+                        onUpdateCycleDailyLog(logDate, { weightKg: num });
+                      }
+                    }
+                  }}
+                  onBlur={() => {
+                    if (weightDraft === '') return;
+                    const num = parseFloat(weightDraft);
+                    if (Number.isNaN(num)) {
+                      setWeightDraft(activeLog.weightKg != null ? String(activeLog.weightKg) : '');
+                    } else {
+                      const clamped = Math.max(20, Math.min(250, num));
+                      setWeightDraft(String(clamped));
+                      onUpdateCycleDailyLog(logDate, { weightKg: clamped });
+                    }
+                  }}
                 />
               </label>
 
@@ -1924,12 +2061,30 @@ export default function CycleView({
                   max="42"
                   className="pill-input"
                   placeholder="36.55"
-                  value={activeLog.bbt ?? ''}
-                  onChange={(e) =>
-                    onUpdateCycleDailyLog(logDate, {
-                      bbt: e.target.value === '' ? null : parseFloat(e.target.value),
-                    })
-                  }
+                  value={bbtDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setBbtDraft(raw);
+                    if (raw === '') {
+                      onUpdateCycleDailyLog(logDate, { bbt: null });
+                    } else {
+                      const num = parseFloat(raw);
+                      if (!Number.isNaN(num) && num >= 34 && num <= 42) {
+                        onUpdateCycleDailyLog(logDate, { bbt: num });
+                      }
+                    }
+                  }}
+                  onBlur={() => {
+                    if (bbtDraft === '') return;
+                    const num = parseFloat(bbtDraft);
+                    if (Number.isNaN(num)) {
+                      setBbtDraft(activeLog.bbt != null ? String(activeLog.bbt) : '');
+                    } else {
+                      const clamped = Math.max(34, Math.min(42, num));
+                      setBbtDraft(String(clamped));
+                      onUpdateCycleDailyLog(logDate, { bbt: clamped });
+                    }
+                  }}
                 />
               </label>
             </div>

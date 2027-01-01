@@ -1123,14 +1123,21 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
         };
         const nextLog = { ...prevLog, ...logPatch };
         let nextPeriodDays = [...current.periodDays];
+        let nextLastStart = current.lastPeriodStart;
         if (logPatch.flow !== undefined) {
           if (logPatch.flow && logPatch.flow !== 'none') {
             if (!nextPeriodDays.includes(targetDateKey)) {
               nextPeriodDays.push(targetDateKey);
               nextPeriodDays.sort();
             }
+            if (!nextLastStart) {
+              nextLastStart = targetDateKey;
+            }
           } else {
             nextPeriodDays = nextPeriodDays.filter((d) => d !== targetDateKey);
+            if (nextPeriodDays.length === 0) {
+              nextLastStart = '';
+            }
           }
         }
         return {
@@ -1138,6 +1145,7 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
           menstrualCycle: sanitizeMenstrualCycle({
             ...current,
             onboarded: true,
+            lastPeriodStart: nextLastStart,
             periodDays: nextPeriodDays,
             dailyLogs: {
               ...current.dailyLogs,
@@ -1149,6 +1157,13 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     },
     [mutateState]
   );
+
+  const resetMenstrualCycle = useCallback(() => {
+    mutateState((prev) => ({
+      ...prev,
+      menstrualCycle: createDefaultMenstrualCycle(),
+    }));
+  }, [mutateState]);
 
   const addVisionItem = useCallback(
     (item) => {
@@ -1226,6 +1241,7 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
     togglePeriodDay,
     logPeriodRange,
     updateCycleDailyLog,
+    resetMenstrualCycle,
     addVisionItem,
     deleteVisionItem,
     exportBackup,

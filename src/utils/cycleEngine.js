@@ -469,6 +469,12 @@ export function computeCycleAnalytics(cycle, todayKey) {
       } else {
         pregnancyChance = 'low';
       }
+    } else {
+      // Anchor date is in the future: show clean countdown to that planned start date
+      nextPeriodDate = anchorStart;
+      daysUntilNextPeriod = Math.abs(rawDiff);
+      phase = 'unknown';
+      pregnancyChance = 'low';
     }
   }
 
@@ -610,6 +616,11 @@ export function openPrintableMedicalReport({ analytics, cycle, userName, lang = 
     )
     .join('');
 
+  const safePatientLabel = String(patientLabel || 'Snoopy Agenda')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
   const html = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -635,7 +646,7 @@ export function openPrintableMedicalReport({ analytics, cycle, userName, lang = 
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
     <div>
       <h1>${isEs ? 'Informe Médico de Ciclo Menstrual' : 'Menstrual Cycle Medical Report'}</h1>
-      <p class="sub">${isEs ? 'Paciente' : 'Patient'}: <strong>${patientLabel}</strong> · ${isEs ? 'Modo' : 'Mode'}: ${modeObj.label[lang]}</p>
+      <p class="sub">${isEs ? 'Paciente' : 'Patient'}: <strong>${safePatientLabel}</strong> · ${isEs ? 'Modo' : 'Mode'}: ${modeObj.label[lang]}</p>
     </div>
     <button class="no-print" onclick="window.print()" style="background:#b82260;color:#fff;border:none;padding:9px 16px;border-radius:999px;font-weight:700;cursor:pointer;">
       ${isEs ? 'Imprimir / Guardar PDF' : 'Print / Save PDF'}
@@ -706,5 +717,14 @@ export function openPrintableMedicalReport({ analytics, cycle, userName, lang = 
     w.document.open();
     w.document.write(html);
     w.document.close();
+    return;
   }
+  // Fallback when popup blockers prevent opening a new window (common on mobile PWAs)
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `informe-ciclo-menstrual.html`;
+  a.click();
+  URL.revokeObjectURL(url);
 }

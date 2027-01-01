@@ -435,6 +435,7 @@ export default function App() {
                 onTogglePeriodDay={store.togglePeriodDay}
                 onLogPeriodRange={store.logPeriodRange}
                 onUpdateCycleDailyLog={store.updateCycleDailyLog}
+                onResetMenstrualCycle={store.resetMenstrualCycle}
               />
             )}
 
