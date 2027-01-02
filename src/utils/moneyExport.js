@@ -221,12 +221,12 @@ export function formatPeriodLabel(period, months, lang = 'es') {
 }
 
 /**
- * Computes all 4 PDF control tables strictly for the user's selected period (startDate..endDate).
- * Protected-savings rule:
- *  - Each currency has initialBalance, initialDate, savings (protected), and auto spendBudget = initialBalance - savings.
- *  - Regular expenses (`type === 'expense'`) ONLY deduct from Para Gastar (Disponible), NEVER from Ahorros.
- *  - Income (`type === 'income'`) adds to Para Gastar (Disponible) and Presupuesto Inicial del periodo.
- *  - Explicit savings movements (`type === 'savings_add'` / `type === 'savings_withdraw'`) adjust Ahorros explicitly.
+ * Computes all period control tables strictly for the user's selected period (startDate..endDate).
+ * Overflow-to-savings rule:
+ *  - Each currency has initialBalance, initialDate, savings, and auto spendBudget = initialBalance - savings.
+ *  - Expenses deduct first from Para Gastar (Disponible); if expenses exceed spendBudgetInitial,
+ *    the overflow is automatically deducted from Ahorros (currentSavings) so it is reflected everywhere.
+ *  - Income (`type === 'income'`) adds to Para Gastar (Disponible) and Saldo Inicial del periodo.
  */
 export function computePeriodControlData(transactions = [], moneyPeriod) {
   const periodAccounts = moneyPeriod?.accounts || {};
@@ -263,15 +263,28 @@ export function computePeriodControlData(transactions = [], moneyPeriod) {
       .filter((tr) => tr.type === 'savings_withdraw')
       .reduce((sum, tr) => sum + (Number(tr.amount) || 0), 0);
 
-    const totalSpent = items
-      .filter((tr) => tr.type === 'expense')
-      .reduce((sum, tr) => sum + (Number(tr.amount) || 0), 0);
+    const totalSpent = Number(
+      items
+        .filter((tr) => tr.type === 'expense')
+        .reduce((sum, tr) => sum + (Number(tr.amount) || 0), 0)
+        .toFixed(2)
+    );
 
-    const currentSavings = Math.max(0, baseSavings + savingsAdded - savingsWithdrawn);
-    const spendBudgetInitial = baseSpendBudget + extraIncomeSpend;
-    const spendRemaining = spendBudgetInitial - totalSpent;
-    const totalInitial = baseInitialBalance + extraIncomeSpend;
-    const totalUpdated = currentSavings + spendRemaining;
+    const rawCurrentSavings = Math.max(
+      0,
+      Number((baseSavings + savingsAdded - savingsWithdrawn).toFixed(2))
+    );
+    const spendBudgetInitial = Number((baseSpendBudget + extraIncomeSpend).toFixed(2));
+    const overflow = Math.max(0, Number((totalSpent - spendBudgetInitial).toFixed(2)));
+    const savingsUsedByOverflow = Number(Math.min(rawCurrentSavings, overflow).toFixed(2));
+    const currentSavings = Number((rawCurrentSavings - savingsUsedByOverflow).toFixed(2));
+    const uncoveredDeficit = Number((overflow - savingsUsedByOverflow).toFixed(2));
+    const spendRemaining =
+      uncoveredDeficit > 0
+        ? -uncoveredDeficit
+        : Math.max(0, Number((spendBudgetInitial - totalSpent).toFixed(2)));
+    const totalInitial = Number((baseInitialBalance + extraIncomeSpend).toFixed(2));
+    const totalUpdated = Number((currentSavings + spendRemaining).toFixed(2));
 
     const spendUsedPct =
       spendBudgetInitial > 0
@@ -290,6 +303,8 @@ export function computePeriodControlData(transactions = [], moneyPeriod) {
       baseSavings,
       baseSpendBudget,
       extraIncomeSpend,
+      rawCurrentSavings,
+      savingsUsedByOverflow,
       currentSavings,
       spendBudgetInitial,
       totalSpent,
@@ -358,29 +373,40 @@ export async function downloadPeriodExcel({
     color: '#1F2A2E',
   };
 
-  // Sheet 1: Tabla 1 - Distribución General por Cuenta y Moneda
+  const typeLabel = (tp) => {
+    if (tp === 'income') return isEs ? 'Ingreso (Para Gastar)' : 'Income (To Spend)';
+    if (tp === 'savings_add') return isEs ? 'Aporte a Ahorros' : 'Savings Deposit';
+    if (tp === 'savings_withdraw') return isEs ? 'Retiro de Ahorros' : 'Savings Withdrawal';
+    return isEs ? 'Gasto' : 'Expense';
+  };
+
+  const sortedPeriodTx = [...data.periodTx].sort((a, b) =>
+    String(a.date || '').localeCompare(String(b.date || ''))
+  );
+
+  // Sheet 1: Resumen General + Tabla Detallada de Gastos (más abajito en la misma hoja)
   const t1Title = [
     {
-      value: `${isEs ? 'Tabla 1. Distribución General por Cuenta y Moneda' : 'Table 1. General Account Distribution'} — ${periodLabel}`,
+      value: `${isEs ? 'Resumen General por Divisa' : 'General Summary by Currency'} — ${periodLabel}`,
       ...titleStyle,
     },
   ];
   const t1Header = [
-    { value: isEs ? 'Cuenta / Moneda' : 'Account / Currency', ...headerStyle },
-    { value: isEs ? 'Fecha Saldo Inicial' : 'Initial Balance Date', ...headerStyle },
-    { value: isEs ? 'Saldo Inicial' : 'Initial Balance', ...headerStyle },
+    { value: isEs ? 'Divisa / Cuenta' : 'Currency / Account', ...headerStyle },
+    { value: isEs ? 'Monto Total' : 'Total Amount', ...headerStyle },
     { value: isEs ? 'Ahorros' : 'Savings', ...headerStyle },
-    { value: isEs ? 'Para Gastar (Disponible)' : 'Available to Spend', ...headerStyle },
+    { value: isEs ? 'Total Gastado' : 'Total Spent', ...headerStyle },
+    { value: isEs ? 'Disponible para Gastar' : 'Available to Spend', ...headerStyle },
     { value: isEs ? 'Total Actualizado' : 'Updated Total', ...headerStyle },
   ];
-  const t1Rows = CURRENCIES.map((cur) => {
+  const t1Rows = ['USD', 'COP', 'VES'].map((cur) => {
     const a = data.accounts[cur];
-    const fmt = cur === 'COP' ? '#,##0' : '#,##0.00';
+    const fmt = '#,##0.00';
     return [
       { value: CURRENCY_META[cur].accountName[lang], fontWeight: 'bold' },
-      { value: a.initialDate || '—', align: 'center' },
       { type: Number, value: Number(a.totalInitial.toFixed(2)), format: fmt },
       { type: Number, value: Number(a.currentSavings.toFixed(2)), format: fmt, color: '#1F7A6E' },
+      { type: Number, value: Number(a.totalSpent.toFixed(2)), format: fmt, color: '#C43A4D' },
       {
         type: Number,
         value: Number(a.spendRemaining.toFixed(2)),
@@ -391,7 +417,42 @@ export async function downloadPeriodExcel({
     ];
   });
 
-  // Sheet 2: Tabla 2 - Control de Presupuesto para Gastar
+  // Detailed expenses table placed right below summary inside Sheet 1 (and also on Sheet 4)
+  const t4Title = [
+    {
+      value: `${isEs ? 'Detalle de Gastos y Movimientos' : 'Detailed Expenses & Movements'} — ${periodLabel}`,
+      ...titleStyle,
+    },
+  ];
+  const t4Header = [
+    { value: isEs ? 'Fecha' : 'Date', ...headerStyle },
+    { value: isEs ? 'En qué se gastó' : 'What was spent on', ...headerStyle },
+    { value: isEs ? 'Categoría' : 'Category', ...headerStyle },
+    { value: isEs ? 'Tipo' : 'Type', ...headerStyle },
+    { value: isEs ? 'Divisa' : 'Currency', ...headerStyle },
+    { value: isEs ? 'Monto' : 'Amount', ...headerStyle },
+  ];
+  const t4Rows =
+    sortedPeriodTx.length > 0
+      ? sortedPeriodTx.map((tr) => {
+          const cur = normalizeCurrency(tr.currency);
+          return [
+            { value: tr.date || '' },
+            { value: tr.note ? `${tr.desc} (${tr.note})` : tr.desc || '' },
+            { value: tr.category || tr.desc || '' },
+            { value: typeLabel(tr.type) },
+            { value: CURRENCY_META[cur].accountName[lang] },
+            {
+              type: Number,
+              value: Number(Number(tr.amount || 0).toFixed(2)),
+              format: '#,##0.00',
+              color: tr.type === 'expense' || tr.type === 'savings_withdraw' ? '#C43A4D' : '#217A4F',
+            },
+          ];
+        })
+      : [[{ value: isEs ? 'Sin gastos registrados en este periodo.' : 'No expenses logged in this period.' }]];
+
+  // Sheet 2: Control de Presupuesto para Gastar
   const t2Title = [
     {
       value: `${isEs ? 'Tabla 2. Control de Presupuesto para Gastar' : 'Table 2. Spending Budget Control'} — ${periodLabel}`,
@@ -402,15 +463,22 @@ export async function downloadPeriodExcel({
     { value: isEs ? 'Cuenta / Moneda' : 'Account / Currency', ...headerStyle },
     { value: isEs ? 'Presupuesto Inicial' : 'Initial Budget', ...headerStyle },
     { value: isEs ? 'Total Gastado (Periodo)' : 'Total Spent (Period)', ...headerStyle },
-    { value: isEs ? 'Saldo Restante' : 'Remaining Balance', ...headerStyle },
+    { value: isEs ? 'Tomado de Ahorros' : 'Taken from Savings', ...headerStyle },
+    { value: isEs ? 'Disponible Restante' : 'Remaining Balance', ...headerStyle },
   ];
-  const t2Rows = CURRENCIES.map((cur) => {
+  const t2Rows = ['USD', 'COP', 'VES'].map((cur) => {
     const a = data.accounts[cur];
-    const fmt = cur === 'COP' ? '#,##0' : '#,##0.00';
+    const fmt = '#,##0.00';
     return [
       { value: CURRENCY_META[cur].accountName[lang], fontWeight: 'bold' },
       { type: Number, value: Number(a.spendBudgetInitial.toFixed(2)), format: fmt },
       { type: Number, value: Number(a.totalSpent.toFixed(2)), format: fmt, color: '#C43A4D' },
+      {
+        type: Number,
+        value: Number(a.savingsUsedByOverflow.toFixed(2)),
+        format: fmt,
+        color: a.savingsUsedByOverflow > 0 ? '#D97706' : '#6B7280',
+      },
       {
         type: Number,
         value: Number(a.spendRemaining.toFixed(2)),
@@ -421,7 +489,7 @@ export async function downloadPeriodExcel({
     ];
   });
 
-  // Sheet 3: Tabla 3 - Resumen de Gastos por Día (Ordenado Cronológicamente)
+  // Sheet 3: Resumen de Gastos por Día (Ordenado Cronológicamente)
   const t3Title = [
     {
       value: `${isEs ? 'Tabla 3. Resumen de Gastos por Día (Cronológico)' : 'Table 3. Daily Expense Summary'} — ${periodLabel}`,
@@ -430,63 +498,22 @@ export async function downloadPeriodExcel({
   ];
   const t3Header = [
     { value: isEs ? 'Día del Periodo' : 'Period Day', ...headerStyle },
+    { value: isEs ? 'Gastado en USD' : 'Spent in USD', ...headerStyle },
     { value: isEs ? 'Gastado en COP' : 'Spent in COP', ...headerStyle },
-    { value: isEs ? 'Gastado en Binance (USD)' : 'Spent in Binance (USD)', ...headerStyle },
     { value: isEs ? 'Gastado en Bolívares (Bs)' : 'Spent in Bolívares (Bs)', ...headerStyle },
   ];
   const t3Rows = data.dailySummaryRows.map((row) => [
     { value: row.date },
-    { type: Number, value: Number(row.COP.toFixed(0)), format: '#,##0' },
     { type: Number, value: Number(row.USD.toFixed(2)), format: '#,##0.00' },
+    { type: Number, value: Number(row.COP.toFixed(2)), format: '#,##0.00' },
     { type: Number, value: Number(row.VES.toFixed(2)), format: '#,##0.00' },
   ]);
   const t3TotalRow = [
     { value: isEs ? 'Total Acumulado' : 'Accumulated Total', ...totalRowStyle },
-    { type: Number, value: Number(data.dailyTotals.COP.toFixed(0)), format: '#,##0', ...totalRowStyle },
     { type: Number, value: Number(data.dailyTotals.USD.toFixed(2)), format: '#,##0.00', ...totalRowStyle },
+    { type: Number, value: Number(data.dailyTotals.COP.toFixed(2)), format: '#,##0.00', ...totalRowStyle },
     { type: Number, value: Number(data.dailyTotals.VES.toFixed(2)), format: '#,##0.00', ...totalRowStyle },
   ];
-
-  // Sheet 4: Tabla 4 - Registro de Movimientos del Periodo
-  const t4Title = [
-    {
-      value: `${isEs ? 'Tabla 4. Registro de Movimientos' : 'Table 4. Movement Ledger'} — ${periodLabel}`,
-      ...titleStyle,
-    },
-  ];
-  const t4Header = [
-    { value: isEs ? 'Día' : 'Day', ...headerStyle },
-    { value: isEs ? 'Concepto' : 'Description', ...headerStyle },
-    { value: isEs ? 'Categoría' : 'Category', ...headerStyle },
-    { value: isEs ? 'Tipo' : 'Type', ...headerStyle },
-    { value: isEs ? 'Cuenta / Moneda' : 'Account / Currency', ...headerStyle },
-    { value: isEs ? 'Monto' : 'Amount', ...headerStyle },
-  ];
-  const typeLabel = (tp) => {
-    if (tp === 'income') return isEs ? 'Ingreso (Para Gastar)' : 'Income (To Spend)';
-    if (tp === 'savings_add') return isEs ? 'Aporte a Ahorros' : 'Savings Deposit';
-    if (tp === 'savings_withdraw') return isEs ? 'Retiro de Ahorros' : 'Savings Withdrawal';
-    return isEs ? 'Gasto' : 'Expense';
-  };
-  const t4Rows = [...data.periodTx]
-    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
-    .map((tr) => {
-      const cur = normalizeCurrency(tr.currency);
-      const fmt = cur === 'COP' ? '#,##0' : '#,##0.00';
-      return [
-        { value: tr.date || '' },
-        { value: tr.note ? `${tr.desc} (${tr.note})` : tr.desc || '' },
-        { value: tr.category || 'Otros' },
-        { value: typeLabel(tr.type) },
-        { value: CURRENCY_META[cur].accountName[lang] },
-        {
-          type: Number,
-          value: Number(Number(tr.amount || 0).toFixed(2)),
-          format: fmt,
-          color: tr.type === 'expense' || tr.type === 'savings_withdraw' ? '#C43A4D' : '#217A4F',
-        },
-      ];
-    });
 
   const safeUser =
     String(userName || 'snoopy')
@@ -496,52 +523,80 @@ export async function downloadPeriodExcel({
 
   await writeXlsxFile([
     {
-      sheet: isEs ? '1. Distribución General' : '1. General Distribution',
-      data: [t1Title, t1Header, ...t1Rows],
-      columns: [{ width: 26 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 24 }, { width: 20 }],
+      sheet: isEs ? '1. Resumen y Gastos' : '1. Summary & Expenses',
+      data: [t1Title, t1Header, ...t1Rows, [], [], t4Title, t4Header, ...t4Rows],
+      columns: [{ width: 26 }, { width: 30 }, { width: 20 }, { width: 20 }, { width: 24 }, { width: 18 }],
     },
     {
       sheet: isEs ? '2. Control Presupuesto' : '2. Budget Control',
       data: [t2Title, t2Header, ...t2Rows],
-      columns: [{ width: 26 }, { width: 20 }, { width: 22 }, { width: 20 }],
+      columns: [{ width: 26 }, { width: 20 }, { width: 22 }, { width: 20 }, { width: 20 }],
     },
     {
       sheet: isEs ? '3. Resumen por Día' : '3. Daily Summary',
       data: [t3Title, t3Header, ...t3Rows, t3TotalRow],
-      columns: [{ width: 18 }, { width: 20 }, { width: 24 }, { width: 24 }],
+      columns: [{ width: 18 }, { width: 22 }, { width: 22 }, { width: 24 }],
     },
     {
       sheet: isEs ? '4. Movimientos' : '4. Movements',
       data: [t4Title, t4Header, ...t4Rows],
-      columns: [{ width: 14 }, { width: 32 }, { width: 20 }, { width: 22 }, { width: 24 }, { width: 16 }],
+      columns: [{ width: 14 }, { width: 32 }, { width: 22 }, { width: 20 }, { width: 24 }, { width: 16 }],
     },
   ]).toFile(`control-gastos-${safeUser}-${moneyPeriod.startDate}-a-${moneyPeriod.endDate}.xlsx`);
 }
 
 export function downloadPeriodCsv({ transactions = [], moneyPeriod, lang = 'es' }) {
   const isEs = lang === 'es';
+  const data = computePeriodControlData(transactions, moneyPeriod);
   const periodTx = (transactions || [])
     .filter((tr) => isDateInPeriod(tr.date, moneyPeriod))
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
-  const headers = isEs
-    ? ['Día', 'Concepto', 'Categoría', 'Tipo', 'Cuenta / Moneda', 'Monto']
-    : ['Day', 'Description', 'Category', 'Type', 'Account / Currency', 'Amount'];
-
   const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-  const rows = periodTx.map((tr) => {
+
+  const summaryHeader = isEs
+    ? ['Divisa / Cuenta', 'Monto Total', 'Ahorros', 'Total Gastado', 'Disponible para Gastar', 'Total Actualizado']
+    : ['Currency / Account', 'Total Amount', 'Savings', 'Total Spent', 'Available to Spend', 'Updated Total'];
+
+  const summaryRows = ['USD', 'COP', 'VES'].map((cur) => {
+    const a = data.accounts[cur];
+    return [
+      CURRENCY_META[cur].accountName[lang],
+      a.totalInitial.toFixed(2),
+      a.currentSavings.toFixed(2),
+      a.totalSpent.toFixed(2),
+      a.spendRemaining.toFixed(2),
+      a.totalUpdated.toFixed(2),
+    ];
+  });
+
+  const detailHeader = isEs
+    ? ['Fecha', 'En qué se gastó', 'Categoría', 'Tipo', 'Divisa', 'Monto']
+    : ['Date', 'What was spent on', 'Category', 'Type', 'Currency', 'Amount'];
+
+  const detailRows = periodTx.map((tr) => {
     const cur = normalizeCurrency(tr.currency);
     return [
       tr.date || '',
       tr.note ? `${tr.desc} (${tr.note})` : tr.desc || '',
-      tr.category || 'Otros',
+      tr.category || tr.desc || '',
       tr.type,
       CURRENCY_META[cur].accountName[lang],
-      Number(tr.amount || 0).toFixed(cur === 'COP' ? 0 : 2),
+      Number(tr.amount || 0).toFixed(2),
     ];
   });
 
-  const csvContent = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCsv).join(',')).join('\n');
+  const allRows = [
+    [isEs ? 'RESUMEN GENERAL POR DIVISA' : 'GENERAL SUMMARY BY CURRENCY'],
+    summaryHeader,
+    ...summaryRows,
+    [],
+    [isEs ? 'DETALLE DE GASTOS' : 'DETAILED EXPENSES'],
+    detailHeader,
+    ...detailRows,
+  ];
+
+  const csvContent = '\uFEFF' + allRows.map((r) => r.map(escapeCsv).join(',')).join('\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

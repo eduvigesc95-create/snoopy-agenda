@@ -538,11 +538,7 @@ export default function MoneyView({
     const chosenCatItem = categoryId
       ? PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId)
       : null;
-    const finalCategory = chosenCatItem
-      ? chosenCatItem.label[state.lang]
-      : isEs
-        ? 'Personalizado'
-        : 'Custom';
+    const finalCategory = chosenCatItem ? chosenCatItem.label[state.lang] : desc.trim();
 
     onAddTransaction(
       desc,
@@ -1005,6 +1001,7 @@ export default function MoneyView({
                       ? PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId)
                       : null;
                     if (currentCat) return `${currentCat.emoji} ${currentCat.label[state.lang]}`;
+                    if (desc.trim()) return `✨ ${desc.trim()}`;
                     return isEs ? 'Opcional — elegir' : 'Optional — pick';
                   })()}
                 </span>
@@ -1253,12 +1250,21 @@ export default function MoneyView({
                   pct={savingsPct}
                   amountText={formatCurrency(acc.currentSavings, cur)}
                   subText={
-                    isEs
-                      ? `${savingsPct}% apartado del total`
-                      : `${savingsPct}% saved of total`
+                    acc.savingsUsedByOverflow > 0
+                      ? isEs
+                        ? `-${formatCurrency(acc.savingsUsedByOverflow, cur)} restados por exceso`
+                        : `-${formatCurrency(acc.savingsUsedByOverflow, cur)} used for overflow`
+                      : isEs
+                        ? `${savingsPct}% apartado del total`
+                        : `${savingsPct}% saved of total`
                   }
-                  accentColor="#1F7A6E"
-                  softColor="rgba(31, 122, 110, 0.13)"
+                  accentColor={acc.savingsUsedByOverflow > 0 ? '#D97706' : '#1F7A6E'}
+                  softColor={
+                    acc.savingsUsedByOverflow > 0
+                      ? 'rgba(217, 119, 6, 0.14)'
+                      : 'rgba(31, 122, 110, 0.13)'
+                  }
+                  alert={acc.savingsUsedByOverflow > 0}
                 />
 
                 <LiquidGaugeCard
@@ -1566,8 +1572,8 @@ export default function MoneyView({
             <h2>{isEs ? 'Descargar hoja de cálculo del mes' : 'Download monthly spreadsheet'}</h2>
             <p>
               {isEs
-                ? 'Genera un archivo Excel (.xlsx) con las 4 hojas (Resumen General, Presupuesto, Gastos por Día y Movimientos), listo para Excel o Google Sheets.'
-                : 'Generates a 4-sheet Excel (.xlsx) workbook ready for Excel or Google Sheets.'}
+                ? 'Genera un archivo Excel (.xlsx) con el resumen general por divisa y, más abajo en la misma hoja, la tabla detallada de gastos (fecha, en qué se gastó, categoría, divisa y monto), listo para Excel o Google Sheets.'
+                : 'Generates an Excel (.xlsx) workbook with the currency summary and, right below on the same sheet, the detailed expense table (date, item, category, currency, and amount).'}
             </p>
           </div>
         </div>
