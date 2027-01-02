@@ -29,9 +29,9 @@ import {
   getCategoryEmoji,
   normalizeCurrency,
   formatCurrency,
-  formatLatinInputLive,
-  parseLatinNumber,
-  formatLatinEditable,
+  formatAmountInputLive,
+  parseAmountInput,
+  formatAmountEditable,
   isDateInPeriod,
   formatPeriodLabel,
   computePeriodControlData,
@@ -228,19 +228,20 @@ export default function MoneyView({
   const [incomeDrawerOpen, setIncomeDrawerOpen] = useState(false);
   const [incomeCurrency, setIncomeCurrency] = useState('USD');
   const [totalDraft, setTotalDraft] = useState(() =>
-    formatLatinEditable(periodData.accounts.USD.baseInitialBalance)
+    formatAmountEditable(periodData.accounts.USD.baseInitialBalance, 'USD')
   );
   const [savingsDraft, setSavingsDraft] = useState(() =>
-    formatLatinEditable(periodData.accounts.USD.baseSavings)
+    formatAmountEditable(periodData.accounts.USD.baseSavings, 'USD')
   );
   const [showAddFunds, setShowAddFunds] = useState(false);
   const [addFundsDraft, setAddFundsDraft] = useState('');
+  const [confirmFullReset, setConfirmFullReset] = useState(false);
 
   const selectIncomeCurrency = (cur) => {
     setIncomeCurrency(cur);
     const acc = periodData.accounts[cur];
-    setTotalDraft(formatLatinEditable(acc.baseInitialBalance));
-    setSavingsDraft(formatLatinEditable(acc.baseSavings));
+    setTotalDraft(formatAmountEditable(acc.baseInitialBalance, cur));
+    setSavingsDraft(formatAmountEditable(acc.baseSavings, cur));
     setShowAddFunds(false);
     setAddFundsDraft('');
   };
@@ -249,14 +250,14 @@ export default function MoneyView({
     setIncomeDrawerOpen((wasOpen) => {
       if (!wasOpen) {
         const acc = periodData.accounts[incomeCurrency];
-        setTotalDraft(formatLatinEditable(acc.baseInitialBalance));
-        setSavingsDraft(formatLatinEditable(acc.baseSavings));
+        setTotalDraft(formatAmountEditable(acc.baseInitialBalance, incomeCurrency));
+        setSavingsDraft(formatAmountEditable(acc.baseSavings, incomeCurrency));
       }
       return !wasOpen;
     });
   };
 
-  /* ---- 2. Daily expenses form (Latin format + expanded categories + custom "Otros") ---- */
+  /* ---- 2. Daily expenses form (US format for USD, Latin for COP/VES + expanded categories + custom "Otros") ---- */
   const [expenseCurrency, setExpenseCurrency] = useState('USD');
   const [desc, setDesc] = useState('');
   const [amountDraft, setAmountDraft] = useState('');
@@ -265,6 +266,13 @@ export default function MoneyView({
   const [note, setNote] = useState('');
   const [formError, setFormError] = useState('');
   const [showAllPeriodMovements, setShowAllPeriodMovements] = useState(false);
+
+  const handleSelectExpenseCurrency = (nextCur) => {
+    if (nextCur === expenseCurrency) return;
+    const numeric = parseAmountInput(amountDraft, expenseCurrency);
+    setExpenseCurrency(nextCur);
+    setAmountDraft(numeric > 0 ? formatAmountEditable(numeric, nextCur) : '');
+  };
 
   /* ---- 3. Automatic daily rollover for calendar & daily table ---- */
   const [pickedDayState, setPickedDayState] = useState(() => ({
@@ -402,15 +410,15 @@ export default function MoneyView({
     onUpdateMoneyPeriod({ startDate: nextStart, endDate: nextEnd });
   };
 
-  // Update total amount with Latin formatting (respects decimals in USD, COP, and VES)
+  // Update total amount (US format for USD, Latin format for COP & VES)
   const handleTotalDraftChange = (raw) => {
-    const formatted = formatLatinInputLive(raw);
+    const formatted = formatAmountInputLive(raw, incomeCurrency);
     setTotalDraft(formatted);
-    const val = Math.max(0, Number(parseLatinNumber(formatted).toFixed(2)));
+    const val = Math.max(0, Number(parseAmountInput(formatted, incomeCurrency).toFixed(2)));
     const nextDate = val > 0 ? incomeAcc.initialDate || effectiveToday : incomeAcc.initialDate;
     const nextSavings = Math.min(val, incomeAcc.baseSavings);
     if (nextSavings !== incomeAcc.baseSavings) {
-      setSavingsDraft(formatLatinEditable(nextSavings));
+      setSavingsDraft(formatAmountEditable(nextSavings, incomeCurrency));
     }
     onUpdateMoneyPeriod({
       accounts: {
@@ -424,14 +432,14 @@ export default function MoneyView({
     });
   };
 
-  // "+ Sumar monto": adds an extra Latin-formatted amount to the selected currency's total
+  // "+ Sumar monto": adds an extra amount to the selected currency's total
   const handleAddMoreFunds = (e) => {
     e.preventDefault();
-    const extra = Number(parseLatinNumber(addFundsDraft).toFixed(2));
+    const extra = Number(parseAmountInput(addFundsDraft, incomeCurrency).toFixed(2));
     if (Number.isNaN(extra) || extra <= 0) return;
     const nextTotal = Number((incomeAcc.baseInitialBalance + extra).toFixed(2));
     const nextSavings = Math.min(nextTotal, incomeAcc.baseSavings);
-    setTotalDraft(formatLatinEditable(nextTotal));
+    setTotalDraft(formatAmountEditable(nextTotal, incomeCurrency));
     onUpdateMoneyPeriod({
       accounts: {
         [incomeCurrency]: {
@@ -446,13 +454,15 @@ export default function MoneyView({
     setShowAddFunds(false);
   };
 
-  // Update savings amount with Latin formatting (auto-subtracts from total)
+  // Update savings amount (auto-subtracts from total)
   const handleSavingsDraftChange = (raw) => {
-    const formatted = formatLatinInputLive(raw);
-    const requested = Math.max(0, Number(parseLatinNumber(formatted).toFixed(2)));
+    const formatted = formatAmountInputLive(raw, incomeCurrency);
+    const requested = Math.max(0, Number(parseAmountInput(formatted, incomeCurrency).toFixed(2)));
     const maxInit = incomeAcc.baseInitialBalance;
     const clampedSavings = Math.min(maxInit, requested);
-    setSavingsDraft(requested > maxInit ? formatLatinEditable(clampedSavings) : formatted);
+    setSavingsDraft(
+      requested > maxInit ? formatAmountEditable(clampedSavings, incomeCurrency) : formatted
+    );
     const nextSpend = Math.max(0, Number((maxInit - clampedSavings).toFixed(2)));
     onUpdateMoneyPeriod({
       accounts: {
@@ -471,7 +481,7 @@ export default function MoneyView({
     const pct = Math.max(0, Math.min(100, Number(nextSavingsPct) || 0));
     const nextSav = Number(((totalInit * pct) / 100).toFixed(2));
     const nextSpend = Math.max(0, Number((totalInit - nextSav).toFixed(2)));
-    setSavingsDraft(formatLatinEditable(nextSav));
+    setSavingsDraft(formatAmountEditable(nextSav, incomeCurrency));
     onUpdateMoneyPeriod({
       accounts: {
         [incomeCurrency]: {
@@ -485,7 +495,7 @@ export default function MoneyView({
 
   const handleSubmitExpense = (e) => {
     e.preventDefault();
-    const num = Number(parseLatinNumber(amountDraft).toFixed(2));
+    const num = Number(parseAmountInput(amountDraft, expenseCurrency).toFixed(2));
     if (!desc.trim()) {
       setFormError(
         isEs
@@ -528,11 +538,27 @@ export default function MoneyView({
     setNote('');
   };
 
+  const handleConfirmFullResetToZero = () => {
+    const bounds = getCalendarMonthBounds(effectiveToday);
+    onResetMoneyPeriod(bounds.startDate, bounds.endDate, true, true);
+    setTotalDraft('');
+    setSavingsDraft('');
+    setAddFundsDraft('');
+    setShowAddFunds(false);
+    setDesc('');
+    setAmountDraft('');
+    setCustomCategory('');
+    setNote('');
+    setFormError('');
+    handleSelectDate(effectiveToday, false);
+    setConfirmFullReset(false);
+  };
+
   const handleApplyResetMonth = (e) => {
     e.preventDefault();
     const sDate = newStart || getCalendarMonthBounds(effectiveToday).startDate;
     const eDate = newEnd && newEnd >= sDate ? newEnd : sDate;
-    onResetMoneyPeriod(sDate, eDate, clearOldInRange);
+    onResetMoneyPeriod(sDate, eDate, clearOldInRange, false);
     setTotalDraft('');
     setSavingsDraft('');
     handleSelectDate(effectiveToday, false);
@@ -566,8 +592,8 @@ export default function MoneyView({
 
   return (
     <div className="section-page money-page-animated">
-      {/* Clean Page Header */}
-      <div className="page-header">
+      {/* Clean Page Header + Top Reset-to-Zero Action */}
+      <div className="page-header money-top-header">
         <div>
           <h1>{isEs ? 'Dinero' : 'Money'}</h1>
           <p>
@@ -576,8 +602,50 @@ export default function MoneyView({
               : 'Enter your total funds, log daily expenses, and view all 3 currencies at a glance.'}
           </p>
         </div>
-        <img src={SPRITES.soda} alt="Snoopy finanzas" className="page-header-sprite" />
+        <div className="money-header-right">
+          <SpringButton
+            id="btn-money-reset-all"
+            className="btn-soft money-reset-all-btn"
+            onClick={() => setConfirmFullReset((v) => !v)}
+          >
+            <RotateCcw size={14} />
+            {isEs ? 'Reiniciar todo a cero' : 'Reset all to zero'}
+          </SpringButton>
+          <img src={SPRITES.soda} alt="Snoopy finanzas" className="page-header-sprite" />
+        </div>
       </div>
+
+      <AnimatePresence initial={false}>
+        {confirmFullReset && (
+          <motion.div
+            key="money-full-reset-confirm"
+            className="money-reset-confirm-bar"
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            <span>
+              {isEs
+                ? '¿Seguro que quieres reiniciar todo Dinero a cero? Se pondrán en 0 los saldos y ahorros de USD, COP y Bs VES y se borrarán los gastos registrados.'
+                : 'Reset all Money data to zero? All USD, COP, and Bs VES balances, savings, and logged expenses will be cleared.'}
+            </span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <SpringButton
+                id="btn-confirm-money-reset-all"
+                className="btn-primary cycle-reset-danger-btn"
+                onClick={handleConfirmFullResetToZero}
+              >
+                {isEs ? 'Sí, dejar todo en cero' : 'Yes, reset all to zero'}
+              </SpringButton>
+              <SpringButton className="btn-soft" onClick={() => setConfirmFullReset(false)}>
+                {isEs ? 'Cancelar' : 'Cancel'}
+              </SpringButton>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* =====================================================================
           1. DESPLEGABLE ÚNICO ARRIBA: "INGRESAR MONTOS" (USD · COP · BS VES)
@@ -631,7 +699,7 @@ export default function MoneyView({
             >
               <div className="money-income-drawer-body">
                 <div className="money-two-boxes-grid">
-                  {/* Recuadro 1: Monto total (estilo latino 1.500,50) + Sumar monto */}
+                  {/* Recuadro 1: Monto total (estilo americano en USD, latino en COP/VES) + Sumar monto */}
                   <div className="money-tri-box is-initial">
                     <div className="money-box-head-row">
                       <label htmlFor="money-total-unified">
@@ -655,7 +723,7 @@ export default function MoneyView({
                       inputMode="decimal"
                       className="pill-input money-big-num-input"
                       value={totalDraft}
-                      placeholder="0,00"
+                      placeholder={incomeCurrency === 'USD' ? '0.00' : '0,00'}
                       onChange={(e) => handleTotalDraftChange(e.target.value)}
                     />
 
@@ -665,9 +733,19 @@ export default function MoneyView({
                           type="text"
                           inputMode="decimal"
                           className="pill-input"
-                          placeholder={isEs ? 'Ej. 500,50' : 'e.g. 500,50'}
+                          placeholder={
+                            incomeCurrency === 'USD'
+                              ? isEs
+                                ? 'Ej. 500.50'
+                                : 'e.g. 500.50'
+                              : isEs
+                                ? 'Ej. 500,50'
+                                : 'e.g. 500,50'
+                          }
                           value={addFundsDraft}
-                          onChange={(e) => setAddFundsDraft(formatLatinInputLive(e.target.value))}
+                          onChange={(e) =>
+                            setAddFundsDraft(formatAmountInputLive(e.target.value, incomeCurrency))
+                          }
                           autoFocus
                         />
                         <SpringButton type="submit" className="btn-primary">
@@ -678,9 +756,13 @@ export default function MoneyView({
                     )}
 
                     <span className="money-auto-spend-formula">
-                      {isEs
-                        ? 'Formato latino: punto para miles y coma para decimales (ej. 1.500,50).'
-                        : 'Format: dots for thousands, comma for decimals (e.g. 1.500,50).'}
+                      {incomeCurrency === 'USD'
+                        ? isEs
+                          ? 'Formato americano para USD: coma para miles y punto para decimales (ej. 1,500.50).'
+                          : 'US format for USD: comma for thousands, dot for decimals (e.g. 1,500.50).'
+                        : isEs
+                          ? 'Formato latino: punto para miles y coma para decimales (ej. 1.500,50).'
+                          : 'Latin format: dot for thousands, comma for decimals (e.g. 1.500,50).'}
                     </span>
                   </div>
 
@@ -700,7 +782,7 @@ export default function MoneyView({
                       inputMode="decimal"
                       className="pill-input money-big-num-input"
                       value={savingsDraft}
-                      placeholder="0,00"
+                      placeholder={incomeCurrency === 'USD' ? '0.00' : '0,00'}
                       disabled={incomeBaseInit <= 0}
                       onChange={(e) => handleSavingsDraftChange(e.target.value)}
                     />
@@ -829,7 +911,7 @@ export default function MoneyView({
                 aria-checked={isSel}
                 className={`money-exp-cur-pill ${isSel ? 'active' : ''}`}
                 style={isSel ? { background: meta.tint, borderColor: meta.tint, color: '#ffffff' } : undefined}
-                onClick={() => setExpenseCurrency(cur)}
+                onClick={() => handleSelectExpenseCurrency(cur)}
               >
                 <span>{meta.flag}</span>
                 <span>{meta.short}</span>
@@ -839,44 +921,57 @@ export default function MoneyView({
         </div>
 
         <form className="money-entry-form" onSubmit={handleSubmitExpense}>
-          <div className="money-daily-input-row">
-            <input
-              type="text"
-              id="input-money-desc"
-              className="pill-input"
-              placeholder={
-                isEs
-                  ? '¿En qué gastaste? (ej. Almuerzo, Café, Pasaje...)'
-                  : 'What did you buy? (e.g. Lunch, Coffee, Bus...)'
-              }
-              value={desc}
-              onChange={(e) => {
-                setDesc(e.target.value);
-                if (formError) setFormError('');
-              }}
-            />
+          <div className="money-daily-top-stack">
+            <div className="money-daily-fields-row">
+              <input
+                type="text"
+                id="input-money-desc"
+                className="pill-input"
+                placeholder={
+                  isEs
+                    ? '¿En qué gastaste? (ej. Almuerzo, Café, Pasaje...)'
+                    : 'What did you buy? (e.g. Lunch, Coffee, Bus...)'
+                }
+                value={desc}
+                onChange={(e) => {
+                  setDesc(e.target.value);
+                  if (formError) setFormError('');
+                }}
+              />
 
-            <input
-              type="text"
-              inputMode="decimal"
-              id="input-money-amount"
-              className="pill-input money-amount-input"
-              placeholder={isEs ? `Monto (${CURRENCY_META[expenseCurrency].short}) ej. 15,50` : `Amount (${CURRENCY_META[expenseCurrency].short})`}
-              value={amountDraft}
-              onChange={(e) => {
-                setAmountDraft(formatLatinInputLive(e.target.value));
-                if (formError) setFormError('');
-              }}
-            />
+              <input
+                type="text"
+                inputMode="decimal"
+                id="input-money-amount"
+                className="pill-input money-amount-input"
+                placeholder={
+                  expenseCurrency === 'USD'
+                    ? isEs
+                      ? 'Monto (USD) ej. 15.50'
+                      : 'Amount (USD) e.g. 15.50'
+                    : isEs
+                      ? `Monto (${CURRENCY_META[expenseCurrency].short}) ej. 15,50`
+                      : `Amount (${CURRENCY_META[expenseCurrency].short}) e.g. 15,50`
+                }
+                value={amountDraft}
+                onChange={(e) => {
+                  setAmountDraft(formatAmountInputLive(e.target.value, expenseCurrency));
+                  if (formError) setFormError('');
+                }}
+              />
+            </div>
 
-            <SpringButton
-              type="submit"
-              id="btn-money-submit"
-              className="btn-primary money-submit-btn expense"
-            >
-              <Plus size={16} />
-              {isEs ? 'Agregar' : 'Add'}
-            </SpringButton>
+            {/* Botón Agregar en la parte de arriba, justo debajo del monto */}
+            <div className="money-daily-submit-below-amount">
+              <SpringButton
+                type="submit"
+                id="btn-money-submit"
+                className="btn-primary money-submit-btn expense"
+              >
+                <Plus size={16} />
+                {isEs ? 'Agregar gasto' : 'Add expense'}
+              </SpringButton>
+            </div>
           </div>
 
           {formError && (

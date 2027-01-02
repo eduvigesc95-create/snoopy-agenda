@@ -86,6 +86,34 @@ export function formatLatinInputLive(raw) {
 }
 
 /**
+ * Formats user typing live into US numeric style (used for USD):
+ * commas (,) for thousands, dot (.) for decimals (up to 2 decimal digits).
+ * Examples: "1500" -> "1,500", "1500.5" -> "1,500.5", "1250000.75" -> "1,250,000.75"
+ */
+export function formatUsInputLive(raw) {
+  const str = String(raw || '').replace(/[^\d.]/g, '');
+  if (!str) return '';
+  const dotIdx = str.indexOf('.');
+  const hasDot = dotIdx !== -1;
+  const rawInt = hasDot ? str.slice(0, dotIdx) : str;
+  const rawDec = hasDot ? str.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2) : '';
+  const cleanInt = rawInt.replace(/^0+(?=\d)/, '');
+  const formattedInt = (cleanInt || (hasDot ? '0' : '')).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return hasDot ? `${formattedInt}.${rawDec}` : formattedInt;
+}
+
+/**
+ * Currency-aware live input formatter:
+ * - USD: American style (1,500.50)
+ * - COP & VES: Latin style (1.500,50)
+ */
+export function formatAmountInputLive(raw, currency = 'USD') {
+  return normalizeCurrency(currency) === 'USD'
+    ? formatUsInputLive(raw)
+    : formatLatinInputLive(raw);
+}
+
+/**
  * Parses a Latin-formatted numeric string ("1.500,50") into a JS Number (1500.5).
  */
 export function parseLatinNumber(raw) {
@@ -97,6 +125,22 @@ export function parseLatinNumber(raw) {
   if (!cleaned) return 0;
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Currency-aware number parser:
+ * - USD: "1,500.50" -> 1500.5
+ * - COP & VES: "1.500,50" -> 1500.5
+ */
+export function parseAmountInput(raw, currency = 'USD') {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  if (normalizeCurrency(currency) === 'USD') {
+    const cleaned = String(raw || '').trim().replace(/,/g, '');
+    if (!cleaned) return 0;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return parseLatinNumber(raw);
 }
 
 /**
@@ -112,7 +156,25 @@ export function formatLatinEditable(num) {
   return decPart ? `${withDots},${decPart}` : withDots;
 }
 
-// Latin display format across all 3 currencies: dots for thousands, comma for decimals
+/**
+ * Currency-aware editable string formatter:
+ * - USD: "1,500.50" or "1,500"
+ * - COP & VES: "1.500,50" or "1.500"
+ */
+export function formatAmountEditable(num, currency = 'USD') {
+  const val = Number(num) || 0;
+  if (val <= 0) return '';
+  if (normalizeCurrency(currency) === 'USD') {
+    const hasDec = Math.abs(val - Math.round(val)) > 0.0001;
+    const fixed = hasDec ? val.toFixed(2) : String(Math.round(val));
+    const [intPart, decPart] = fixed.split('.');
+    const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return decPart ? `${withCommas}.${decPart}` : withCommas;
+  }
+  return formatLatinEditable(val);
+}
+
+// Display format: USD uses American style (1,500.50); COP & VES use Latin style (1.500,50)
 export function formatCurrency(amount, currency = 'USD') {
   const code = normalizeCurrency(currency);
   const val = Number(amount) || 0;
@@ -120,22 +182,22 @@ export function formatCurrency(amount, currency = 'USD') {
   const sign = val < 0 ? '-' : '';
   const hasDec = Math.abs(abs - Math.round(abs)) > 0.0001;
 
-  const formatParts = (num, minDec) => {
+  const formatParts = (num, minDec, thousandSep, decimalSep) => {
     const fixed = num.toFixed(minDec);
     const [intPart, decPart] = fixed.split('.');
-    const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return decPart ? `${withDots},${decPart}` : withDots;
+    const withSep = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandSep);
+    return decPart ? `${withSep}${decimalSep}${decPart}` : withSep;
   };
 
   if (code === 'COP') {
-    const formatted = formatParts(abs, hasDec ? 2 : 0);
+    const formatted = formatParts(abs, hasDec ? 2 : 0, '.', ',');
     return `${sign}$${formatted} COP`;
   }
   if (code === 'VES') {
-    const formatted = formatParts(abs, 2);
+    const formatted = formatParts(abs, 2, '.', ',');
     return `${sign}${formatted} Bs`;
   }
-  const formatted = formatParts(abs, 2);
+  const formatted = formatParts(abs, 2, ',', '.');
   return `${sign}$${formatted} USD`;
 }
 

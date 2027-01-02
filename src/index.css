@@ -7665,3 +7665,90 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* Top Reset-to-Zero Header Action & Daily Expense Button Below Amount */
+.money-top-header {
+  align-items: center;
+  gap: 14px;
+}
+
+.money-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.money-reset-all-btn {
+  border-color: rgba(184, 35, 74, 0.35) !important;
+  color: #a81f43 !important;
+  font-size: 0.8rem;
+  padding: 7px 13px;
+  white-space: nowrap;
+}
+
+.money-reset-all-btn:hover {
+  background: #b8234a !important;
+  border-color: #b8234a !important;
+  color: #ffffff !important;
+}
+
+.money-reset-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #fdf0f3;
+  border: 1.5px solid rgba(184, 35, 74, 0.42);
+  color: #881636;
+  font-size: 0.83rem;
+  font-weight: 700;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-daily-top-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-daily-fields-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-daily-submit-below-amount {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.money-daily-submit-below-amount .money-submit-btn {
+  min-width: 200px;
+  justify-content: center;
+}
+
+@media (max-width: 760px) {
+  .money-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .money-daily-fields-row {
+    grid-template-columns: 1fr;
+  }
+
+  .money-daily-submit-below-amount .money-submit-btn {
+    width: 100%;
+  }
+}

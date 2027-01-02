@@ -971,13 +971,15 @@ export function useAgendaStore(accountId = null, defaultUserName = 'Snoopy Lover
   );
 
   const resetMoneyPeriod = useCallback(
-    (startDate, endDate, clearPeriodTransactions = false) => {
+    (startDate, endDate, clearPeriodTransactions = false, clearAllTransactions = false) => {
       mutateState((prev) => {
         const safeStart = startDate || formatDateKey(new Date());
         const safeEnd = endDate && endDate >= safeStart ? endDate : safeStart;
-        const nextTransactions = clearPeriodTransactions
-          ? (prev.transactions || []).filter((tr) => tr.date < safeStart || tr.date > safeEnd)
-          : prev.transactions || [];
+        const nextTransactions = clearAllTransactions
+          ? []
+          : clearPeriodTransactions
+            ? (prev.transactions || []).filter((tr) => tr.date < safeStart || tr.date > safeEnd)
+            : prev.transactions || [];
         return {
           ...prev,
           transactions: nextTransactions,
