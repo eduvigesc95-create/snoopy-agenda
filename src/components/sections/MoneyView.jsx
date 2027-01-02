@@ -263,7 +263,7 @@ export default function MoneyView({
   const [expenseCurrency, setExpenseCurrency] = useState('USD');
   const [desc, setDesc] = useState('');
   const [amountDraft, setAmountDraft] = useState('');
-  const [categoryId, setCategoryId] = useState(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
+  const [categoryId, setCategoryId] = useState(null);
   const [quickCatsOpen, setQuickCatsOpen] = useState(false);
   const [formError, setFormError] = useState('');
   const [showAllPeriodMovements, setShowAllPeriodMovements] = useState(false);
@@ -535,9 +535,14 @@ export default function MoneyView({
     }
     setFormError('');
 
-    const chosenCatItem =
-      PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId) || PDF_EXPENSE_CATEGORY_ITEMS[0];
-    const finalCategory = chosenCatItem.label[state.lang];
+    const chosenCatItem = categoryId
+      ? PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId)
+      : null;
+    const finalCategory = chosenCatItem
+      ? chosenCatItem.label[state.lang]
+      : isEs
+        ? 'Personalizado'
+        : 'Custom';
 
     onAddTransaction(
       desc,
@@ -550,6 +555,7 @@ export default function MoneyView({
     );
     setDesc('');
     setAmountDraft('');
+    setCategoryId(null);
   };
 
   const handleConfirmFullResetToZero = () => {
@@ -560,7 +566,7 @@ export default function MoneyView({
     setAddFundsDraft('');
     setShowAddFunds(false);
     setExpenseCurrency('USD');
-    setCategoryId(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
+    setCategoryId(null);
     setQuickCatsOpen(false);
     setDesc('');
     setAmountDraft('');
@@ -927,6 +933,7 @@ export default function MoneyView({
                 value={desc}
                 onChange={(e) => {
                   setDesc(e.target.value);
+                  if (categoryId) setCategoryId(null);
                   if (formError) setFormError('');
                 }}
               />
@@ -994,10 +1001,11 @@ export default function MoneyView({
                 <strong>{isEs ? 'Accesos rápidos' : 'Quick shortcuts'}</strong>
                 <span className="money-quick-cats-current">
                   {(() => {
-                    const currentCat =
-                      PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId) ||
-                      PDF_EXPENSE_CATEGORY_ITEMS[0];
-                    return `${currentCat.emoji} ${currentCat.label[state.lang]}`;
+                    const currentCat = categoryId
+                      ? PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId)
+                      : null;
+                    if (currentCat) return `${currentCat.emoji} ${currentCat.label[state.lang]}`;
+                    return isEs ? 'Opcional — elegir' : 'Optional — pick';
                   })()}
                 </span>
               </span>
