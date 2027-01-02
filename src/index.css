@@ -7264,3 +7264,175 @@ textarea {
 .cycle-reset-danger-btn:hover {
   background: #961A3B !important;
 }
+
+/* ==========================================================================
+   Simplified Currency-Tabbed Money View (USD · Pesos COP · Bs VES)
+   ========================================================================== */
+.money-currency-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--surface-strong);
+  border: 1.5px solid var(--surface-border);
+  box-shadow: var(--shadow-soft);
+  width: 100%;
+  min-width: 0;
+}
+
+.money-cur-tab-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: var(--ink);
+  transition: color 0.18s ease;
+  min-width: 0;
+}
+
+.money-cur-tab-card.active {
+  color: #ffffff;
+}
+
+.money-cur-tab-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  box-shadow: 0 8px 20px rgba(34, 20, 44, 0.18);
+  z-index: 0;
+}
+
+.money-cur-tab-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-cur-tab-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.94rem;
+}
+
+.money-cur-tab-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.84;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.money-cur-tab-card.active .money-cur-tab-sub {
+  color: rgba(255, 255, 255, 0.92);
+  opacity: 1;
+}
+
+.money-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-setup-simple-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.money-simple-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.money-two-boxes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-box-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.money-box-head-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.money-add-funds-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-strong);
+  border: 1.5px solid var(--accent);
+  color: var(--accent-text);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.money-add-funds-toggle:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.money-add-funds-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.money-big-num-input {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  padding: 11px 16px;
+}
+
+@media (max-width: 820px) {
+  .money-two-boxes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .money-currency-switcher {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .money-cur-tab-inner {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
