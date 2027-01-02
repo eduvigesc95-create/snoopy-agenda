@@ -259,15 +259,15 @@ export default function MoneyView({
     });
   };
 
-  /* ---- 2. Daily expenses form (US format for USD, Latin for COP/VES + expanded categories + custom "Otros") ---- */
+  /* ---- 2. Daily expenses form (US format for USD, Latin for COP/VES + collapsible quick categories) ---- */
   const [expenseCurrency, setExpenseCurrency] = useState('USD');
   const [desc, setDesc] = useState('');
   const [amountDraft, setAmountDraft] = useState('');
   const [categoryId, setCategoryId] = useState(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
-  const [customCategory, setCustomCategory] = useState('');
-  const [note, setNote] = useState('');
+  const [quickCatsOpen, setQuickCatsOpen] = useState(false);
   const [formError, setFormError] = useState('');
   const [showAllPeriodMovements, setShowAllPeriodMovements] = useState(false);
+  const amountInputRef = useRef(null);
 
   const handleSelectExpenseCurrency = (nextCur) => {
     if (nextCur === expenseCurrency) return;
@@ -524,8 +524,8 @@ export default function MoneyView({
     if (!desc.trim()) {
       setFormError(
         isEs
-          ? 'Escribe en qué gastaste (ej. Almuerzo, Mercado, Pasaje...).'
-          : 'Enter what you spent on.'
+          ? 'Escribe en qué gastaste o elige un acceso rápido (ej. Mercado, Transporte...).'
+          : 'Enter what you spent on or pick a quick shortcut.'
       );
       return;
     }
@@ -533,20 +533,11 @@ export default function MoneyView({
       setFormError(isEs ? 'Ingresa un monto mayor a 0.' : 'Enter an amount greater than 0.');
       return;
     }
-    if (categoryId === 'other' && !customCategory.trim()) {
-      setFormError(
-        isEs
-          ? 'Escribe en qué se gastó en el campo de categoría personalizada.'
-          : 'Enter what this custom expense was for.'
-      );
-      return;
-    }
     setFormError('');
 
     const chosenCatItem =
       PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId) || PDF_EXPENSE_CATEGORY_ITEMS[0];
-    const finalCategory =
-      categoryId === 'other' ? customCategory.trim() : chosenCatItem.label[state.lang];
+    const finalCategory = chosenCatItem.label[state.lang];
 
     onAddTransaction(
       desc,
@@ -555,12 +546,10 @@ export default function MoneyView({
       finalCategory,
       selectedDate,
       expenseCurrency,
-      note
+      ''
     );
     setDesc('');
     setAmountDraft('');
-    setCustomCategory('');
-    setNote('');
   };
 
   const handleConfirmFullResetToZero = () => {
@@ -572,10 +561,9 @@ export default function MoneyView({
     setShowAddFunds(false);
     setExpenseCurrency('USD');
     setCategoryId(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
+    setQuickCatsOpen(false);
     setDesc('');
     setAmountDraft('');
-    setCustomCategory('');
-    setNote('');
     setFormError('');
     handleSelectDate(effectiveToday, false);
     setConfirmFullReset(false);
@@ -944,6 +932,7 @@ export default function MoneyView({
               />
 
               <input
+                ref={amountInputRef}
                 type="text"
                 inputMode="decimal"
                 id="input-money-amount"
@@ -992,72 +981,81 @@ export default function MoneyView({
             </p>
           )}
 
-          {/* Categorías visuales ampliadas + campo personalizado al elegir "Otros" */}
-          <div className="money-visual-field">
-            <span className="money-visual-label">
-              {isEs ? 'Categoría del gasto' : 'Expense category'}
-            </span>
-            <div className="money-category-visual-grid" role="radiogroup" aria-label={isEs ? 'Categoría' : 'Category'}>
-              {PDF_EXPENSE_CATEGORY_ITEMS.map((item) => {
-                const active = categoryId === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`money-cat-chip-btn ${active ? 'active' : ''}`}
-                    onClick={() => {
-                      setCategoryId(item.id);
-                      if (formError) setFormError('');
-                    }}
-                  >
-                    <span className="money-cat-emoji" aria-hidden="true">
-                      {item.emoji}
-                    </span>
-                    <span>{item.label[state.lang]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <AnimatePresence initial={false}>
-            {categoryId === 'other' && (
-              <motion.div
-                key="custom-category-box"
-                className="money-custom-cat-box"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                style={{ overflow: 'hidden' }}
+          {/* Accesos rápidos desplegables: al elegir uno se carga automáticamente en "¿En qué gastaste?" */}
+          <div className="money-quick-cats-accordion">
+            <button
+              type="button"
+              id="btn-toggle-quick-cats"
+              className="money-quick-cats-trigger"
+              aria-expanded={quickCatsOpen}
+              onClick={() => setQuickCatsOpen((v) => !v)}
+            >
+              <span className="money-quick-cats-trigger-left">
+                <strong>{isEs ? 'Accesos rápidos' : 'Quick shortcuts'}</strong>
+                <span className="money-quick-cats-current">
+                  {(() => {
+                    const currentCat =
+                      PDF_EXPENSE_CATEGORY_ITEMS.find((c) => c.id === categoryId) ||
+                      PDF_EXPENSE_CATEGORY_ITEMS[0];
+                    return `${currentCat.emoji} ${currentCat.label[state.lang]}`;
+                  })()}
+                </span>
+              </span>
+              <motion.span
+                className="money-quick-cats-chevron"
+                animate={{ rotate: quickCatsOpen ? 180 : 0 }}
+                transition={SPRING_SNAPPY}
               >
-                <label htmlFor="input-custom-category" className="money-visual-label">
-                  ✨ {isEs ? 'Otros — escribe en qué se gastó ese dinero:' : 'Other — write what this expense was for:'}
-                </label>
-                <input
-                  id="input-custom-category"
-                  type="text"
-                  className="pill-input"
-                  placeholder={isEs ? 'Ej. Peluquería, Reparación, Envío, Impuesto...' : 'e.g. Haircut, Repair, Delivery...'}
-                  value={customCategory}
-                  onChange={(e) => {
-                    setCustomCategory(e.target.value);
-                    if (formError) setFormError('');
-                  }}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <ChevronDown size={17} />
+              </motion.span>
+            </button>
 
-          <input
-            type="text"
-            className="pill-input money-note-input"
-            placeholder={isEs ? 'Nota rápida (opcional)...' : 'Quick note (optional)...'}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+            <AnimatePresence initial={false}>
+              {quickCatsOpen && (
+                <motion.div
+                  key="quick-cats-drawer"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div className="money-quick-cats-body">
+                    <div
+                      className="money-category-visual-grid"
+                      role="radiogroup"
+                      aria-label={isEs ? 'Accesos rápidos' : 'Quick shortcuts'}
+                    >
+                      {PDF_EXPENSE_CATEGORY_ITEMS.map((item) => {
+                        const active = categoryId === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={`money-cat-chip-btn ${active ? 'active' : ''}`}
+                            onClick={() => {
+                              setCategoryId(item.id);
+                              setDesc(item.label[state.lang]);
+                              setQuickCatsOpen(false);
+                              if (formError) setFormError('');
+                              amountInputRef.current?.focus();
+                            }}
+                          >
+                            <span className="money-cat-emoji" aria-hidden="true">
+                              {item.emoji}
+                            </span>
+                            <span>{item.label[state.lang]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </form>
 
         {/* Tabla de gastos del día */}

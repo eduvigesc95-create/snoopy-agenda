@@ -7798,3 +7798,69 @@ textarea {
     width: 100%;
   }
 }
+
+/* Collapsible Quick Shortcuts inside Daily Expenses */
+.money-quick-cats-accordion {
+  border-radius: 16px;
+  border: 1.5px solid var(--surface-border);
+  background: var(--surface-strong);
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-quick-cats-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+
+.money-quick-cats-trigger:hover {
+  background: var(--accent-soft);
+}
+
+.money-quick-cats-trigger-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.money-quick-cats-trigger-left strong {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.money-quick-cats-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.money-quick-cats-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.money-quick-cats-body {
+  padding: 10px 12px 12px;
+  border-top: 1px dashed var(--surface-border);
+}

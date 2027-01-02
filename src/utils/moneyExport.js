@@ -47,7 +47,7 @@ export const PDF_EXPENSE_CATEGORY_ITEMS = [
   { id: 'subs', emoji: '📱', label: { es: 'Internet / Planes', en: 'Internet & subs' } },
   { id: 'pets', emoji: '🐾', label: { es: 'Mascotas', en: 'Pets' } },
   { id: 'family', emoji: '🎁', label: { es: 'Regalos / Familia', en: 'Gifts / Family' } },
-  { id: 'other', emoji: '✨', label: { es: 'Otros', en: 'Other' } },
+  { id: 'personal', emoji: '💅', label: { es: 'Cuidado personal', en: 'Personal care' } },
 ];
 
 export const PDF_EXPENSE_CATEGORIES = {
