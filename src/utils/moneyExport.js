@@ -11,15 +11,15 @@ export const CURRENCY_META = {
     flag: '🇨🇴',
     accountName: { es: 'Pesos Colombianos (COP)', en: 'Colombian Pesos (COP)' },
     short: 'COP',
-    decimals: 0,
+    decimals: 2,
     tint: '#D48823',
     softBg: 'rgba(212, 136, 35, 0.14)',
   },
   USD: {
     code: 'USD',
-    flag: '🪙',
-    accountName: { es: 'Binance (USD)', en: 'Binance (USD)' },
-    short: 'Binance USD',
+    flag: '🇺🇸',
+    accountName: { es: 'Dólares (USD)', en: 'US Dollars (USD)' },
+    short: 'USD',
     decimals: 2,
     tint: '#2E9E6E',
     softBg: 'rgba(46, 158, 110, 0.14)',
@@ -27,8 +27,8 @@ export const CURRENCY_META = {
   VES: {
     code: 'VES',
     flag: '🇻🇪',
-    accountName: { es: 'Bolívares (Bs)', en: 'Bolívares (Bs)' },
-    short: 'Bs',
+    accountName: { es: 'Bolívares (Bs VES)', en: 'Bolívares (Bs VES)' },
+    short: 'Bs VES',
     decimals: 2,
     tint: '#5278D1',
     softBg: 'rgba(82, 120, 209, 0.14)',
@@ -37,12 +37,16 @@ export const CURRENCY_META = {
 
 export const PDF_EXPENSE_CATEGORY_ITEMS = [
   { id: 'food', emoji: '🍽️', label: { es: 'Alimentación', en: 'Food' } },
-  { id: 'home', emoji: '🏠', label: { es: 'Vivienda y servicios', en: 'Housing & utilities' } },
+  { id: 'groceries', emoji: '🛒', label: { es: 'Mercado', en: 'Groceries' } },
   { id: 'transport', emoji: '🚌', label: { es: 'Transporte', en: 'Transport' } },
-  { id: 'health', emoji: '🩺', label: { es: 'Salud', en: 'Health' } },
-  { id: 'leisure', emoji: '🎉', label: { es: 'Ocio y salidas', en: 'Leisure & outings' } },
-  { id: 'shopping', emoji: '🛍️', label: { es: 'Compras personales', en: 'Personal shopping' } },
-  { id: 'subs', emoji: '📱', label: { es: 'Suscripciones', en: 'Subscriptions' } },
+  { id: 'home', emoji: '🏠', label: { es: 'Hogar y servicios', en: 'Home & utilities' } },
+  { id: 'health', emoji: '🩺', label: { es: 'Salud y farmacia', en: 'Health & pharmacy' } },
+  { id: 'shopping', emoji: '🛍️', label: { es: 'Compras y ropa', en: 'Shopping & clothes' } },
+  { id: 'leisure', emoji: '🎉', label: { es: 'Gustos y salidas', en: 'Outings & fun' } },
+  { id: 'education', emoji: '📚', label: { es: 'Educación / Trabajo', en: 'Education / Work' } },
+  { id: 'subs', emoji: '📱', label: { es: 'Internet / Planes', en: 'Internet & subs' } },
+  { id: 'pets', emoji: '🐾', label: { es: 'Mascotas', en: 'Pets' } },
+  { id: 'family', emoji: '🎁', label: { es: 'Regalos / Familia', en: 'Gifts / Family' } },
   { id: 'other', emoji: '✨', label: { es: 'Otros', en: 'Other' } },
 ];
 
@@ -64,31 +68,74 @@ export function normalizeCurrency(cur) {
   return CURRENCIES.includes(cur) ? cur : 'USD';
 }
 
-// Match exact PDF display formats: "$0 COP", "$0.00 USD", "0,00 Bs"
+/**
+ * Formats user typing live into Latin numeric style:
+ * dots (.) for thousands, comma (,) for decimals (up to 2 decimal digits).
+ * Examples: "1500" -> "1.500", "1500,5" -> "1.500,5", "1250000,75" -> "1.250.000,75"
+ */
+export function formatLatinInputLive(raw) {
+  const str = String(raw || '').replace(/[^\d,]/g, '');
+  if (!str) return '';
+  const commaIdx = str.indexOf(',');
+  const hasComma = commaIdx !== -1;
+  const rawInt = hasComma ? str.slice(0, commaIdx) : str;
+  const rawDec = hasComma ? str.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2) : '';
+  const cleanInt = rawInt.replace(/^0+(?=\d)/, '');
+  const formattedInt = (cleanInt || (hasComma ? '0' : '')).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return hasComma ? `${formattedInt},${rawDec}` : formattedInt;
+}
+
+/**
+ * Parses a Latin-formatted numeric string ("1.500,50") into a JS Number (1500.5).
+ */
+export function parseLatinNumber(raw) {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/\./g, '')
+    .replace(',', '.');
+  if (!cleaned) return 0;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Formats a stored numeric value into a Latin editable string ("1.500,50" or "1.500").
+ */
+export function formatLatinEditable(num) {
+  const val = Number(num) || 0;
+  if (val <= 0) return '';
+  const hasDec = Math.abs(val - Math.round(val)) > 0.0001;
+  const fixed = hasDec ? val.toFixed(2) : String(Math.round(val));
+  const [intPart, decPart] = fixed.split('.');
+  const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return decPart ? `${withDots},${decPart}` : withDots;
+}
+
+// Latin display format across all 3 currencies: dots for thousands, comma for decimals
 export function formatCurrency(amount, currency = 'USD') {
   const code = normalizeCurrency(currency);
   const val = Number(amount) || 0;
   const abs = Math.abs(val);
   const sign = val < 0 ? '-' : '';
+  const hasDec = Math.abs(abs - Math.round(abs)) > 0.0001;
+
+  const formatParts = (num, minDec) => {
+    const fixed = num.toFixed(minDec);
+    const [intPart, decPart] = fixed.split('.');
+    const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return decPart ? `${withDots},${decPart}` : withDots;
+  };
 
   if (code === 'COP') {
-    const formatted = Math.round(abs).toLocaleString('es-CO', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
+    const formatted = formatParts(abs, hasDec ? 2 : 0);
     return `${sign}$${formatted} COP`;
   }
   if (code === 'VES') {
-    const formatted = abs.toLocaleString('es-VE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    const formatted = formatParts(abs, 2);
     return `${sign}${formatted} Bs`;
   }
-  const formatted = abs.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const formatted = formatParts(abs, 2);
   return `${sign}$${formatted} USD`;
 }
 

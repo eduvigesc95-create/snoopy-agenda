@@ -7436,3 +7436,232 @@ textarea {
     justify-content: space-between;
   }
 }
+
+/* ==========================================================================
+   Unified Collapsible "Ingresar Montos", Quick Expense Currency Pills,
+   Custom "Otros" Input & 3-Currency Animated Overview Stack
+   ========================================================================== */
+.money-income-accordion-card {
+  padding: 0;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-income-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  transition: background-color 0.2s ease;
+}
+
+.money-income-trigger:hover {
+  background: var(--accent-soft);
+}
+
+.money-income-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.money-income-trigger-left > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.money-income-trigger-left strong {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.money-income-trigger-left span {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.money-income-trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1.5px solid var(--surface-border);
+  flex-shrink: 0;
+}
+
+.money-income-trigger-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.money-income-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-strong);
+  border: 1.5px solid var(--surface-border);
+  color: var(--ink);
+}
+
+.money-income-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px 20px;
+  border-top: 1.5px dashed var(--surface-border);
+  width: 100%;
+  min-width: 0;
+}
+
+.money-drawer-currency-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-drawer-currency-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Quick Currency Pills in Daily Expenses */
+.money-expense-cur-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.money-exp-cur-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-strong);
+  border: 1.5px solid var(--surface-border);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.money-exp-cur-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.money-exp-cur-pill:active {
+  transform: scale(0.96);
+}
+
+.money-exp-cur-pill.active {
+  box-shadow: 0 6px 14px rgba(32, 22, 44, 0.16);
+}
+
+/* Custom "Otros" Category Input Box */
+.money-custom-cat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  width: 100%;
+  min-width: 0;
+}
+
+.money-custom-cat-box .money-visual-label {
+  color: var(--accent-text);
+}
+
+.money-custom-cat-box .pill-input {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface-strong);
+}
+
+/* 3-Currency Animated Overview Stack (USD · COP · Bs VES) */
+.money-all-currencies-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-currency-overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.money-currency-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.money-overview-total-tag {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.money-overview-total-tag strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+@media (max-width: 680px) {
+  .money-income-trigger {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 16px;
+  }
+
+  .money-income-trigger-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .money-income-drawer-body {
+    padding: 14px 16px 16px;
+  }
+
+  .money-drawer-currency-pills {
+    grid-template-columns: 1fr;
+  }
+}
