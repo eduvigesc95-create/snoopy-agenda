@@ -594,8 +594,8 @@ export default function MoneyView({
 
   return (
     <div className="section-page money-page-animated">
-      {/* Clean Page Header + Top Reset-to-Zero Action */}
-      <div className="page-header money-top-header">
+      {/* Clean Page Header */}
+      <div className="page-header">
         <div>
           <h1>{isEs ? 'Dinero' : 'Money'}</h1>
           <p>
@@ -604,50 +604,8 @@ export default function MoneyView({
               : 'Enter your total funds, log daily expenses, and view all 3 currencies at a glance.'}
           </p>
         </div>
-        <div className="money-header-right">
-          <SpringButton
-            id="btn-money-reset-all"
-            className="btn-soft money-reset-all-btn"
-            onClick={() => setConfirmFullReset((v) => !v)}
-          >
-            <RotateCcw size={14} />
-            {isEs ? 'Reiniciar todo a cero' : 'Reset all to zero'}
-          </SpringButton>
-          <img src={SPRITES.soda} alt="Snoopy finanzas" className="page-header-sprite" />
-        </div>
+        <img src={SPRITES.soda} alt="Snoopy finanzas" className="page-header-sprite" />
       </div>
-
-      <AnimatePresence initial={false}>
-        {confirmFullReset && (
-          <motion.div
-            key="money-full-reset-confirm"
-            className="money-reset-confirm-bar"
-            role="alert"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-          >
-            <span>
-              {isEs
-                ? '¿Seguro que quieres reiniciar todo Dinero a cero? Se pondrán en 0 los saldos y ahorros de USD, COP y Bs VES y se borrarán los gastos registrados.'
-                : 'Reset all Money data to zero? All USD, COP, and Bs VES balances, savings, and logged expenses will be cleared.'}
-            </span>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <SpringButton
-                id="btn-confirm-money-reset-all"
-                className="btn-primary cycle-reset-danger-btn"
-                onClick={handleConfirmFullResetToZero}
-              >
-                {isEs ? 'Sí, dejar todo en cero' : 'Yes, reset all to zero'}
-              </SpringButton>
-              <SpringButton className="btn-soft" onClick={() => setConfirmFullReset(false)}>
-                {isEs ? 'Cancelar' : 'Cancel'}
-              </SpringButton>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* =====================================================================
           1. DESPLEGABLE ÚNICO ARRIBA: "INGRESAR MONTOS" (USD · COP · BS VES)
@@ -1596,6 +1554,62 @@ export default function MoneyView({
             <span>CSV</span>
           </SpringButton>
         </div>
+      </section>
+
+      {/* =====================================================================
+          8. REINICIAR TODO A CERO (AL FINAL DEL DESPLIEGUE)
+         ===================================================================== */}
+      <section className="glass-card money-bottom-reset-card">
+        <div className="money-bottom-reset-row">
+          <div>
+            <h3>{isEs ? 'Reiniciar todo a cero' : 'Reset all to zero'}</h3>
+            <p className="themes-helper-text" style={{ marginTop: 2 }}>
+              {isEs
+                ? 'Pone en 0 los saldos y ahorros de USD, COP y Bs VES y limpia los gastos registrados.'
+                : 'Resets USD, COP, and Bs VES balances and savings to 0 and clears logged expenses.'}
+            </p>
+          </div>
+          <SpringButton
+            id="btn-money-reset-all"
+            className="btn-soft money-reset-all-btn"
+            onClick={() => setConfirmFullReset((v) => !v)}
+          >
+            <RotateCcw size={15} />
+            {isEs ? 'Reiniciar todo a cero' : 'Reset all to zero'}
+          </SpringButton>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {confirmFullReset && (
+            <motion.div
+              key="money-full-reset-confirm"
+              className="money-reset-confirm-bar"
+              role="alert"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
+              <span>
+                {isEs
+                  ? '¿Seguro que quieres reiniciar todo Dinero a cero? Se pondrán en 0 los saldos y ahorros de USD, COP y Bs VES y se borrarán los gastos registrados.'
+                  : 'Reset all Money data to zero? All USD, COP, and Bs VES balances, savings, and logged expenses will be cleared.'}
+              </span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <SpringButton
+                  id="btn-confirm-money-reset-all"
+                  className="btn-primary cycle-reset-danger-btn"
+                  onClick={handleConfirmFullResetToZero}
+                >
+                  {isEs ? 'Sí, dejar todo en cero' : 'Yes, reset all to zero'}
+                </SpringButton>
+                <SpringButton className="btn-soft" onClick={() => setConfirmFullReset(false)}>
+                  {isEs ? 'Cancelar' : 'Cancel'}
+                </SpringButton>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </div>
   );
