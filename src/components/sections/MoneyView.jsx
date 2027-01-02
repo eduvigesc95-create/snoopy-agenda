@@ -545,6 +545,8 @@ export default function MoneyView({
     setSavingsDraft('');
     setAddFundsDraft('');
     setShowAddFunds(false);
+    setExpenseCurrency('USD');
+    setCategoryId(PDF_EXPENSE_CATEGORY_ITEMS[0].id);
     setDesc('');
     setAmountDraft('');
     setCustomCategory('');
