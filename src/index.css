@@ -7776,3 +7776,25 @@ textarea {
   font-weight: 800;
   color: var(--ink);
 }
+
+.money-drawer-save-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.money-drawer-save-btn {
+  min-width: 170px;
+  justify-content: center;
+}
+
+.money-drawer-save-btn.is-saved {
+  background: #1f7a6e !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 680px) {
+  .money-drawer-save-btn {
+    width: 100%;
+  }
+}

@@ -235,6 +235,7 @@ export default function MoneyView({
   );
   const [showAddFunds, setShowAddFunds] = useState(false);
   const [addFundsDraft, setAddFundsDraft] = useState('');
+  const [incomeSavedFeedback, setIncomeSavedFeedback] = useState(false);
   const [confirmFullReset, setConfirmFullReset] = useState(false);
 
   const selectIncomeCurrency = (cur) => {
@@ -244,6 +245,7 @@ export default function MoneyView({
     setSavingsDraft(formatAmountEditable(acc.baseSavings, cur));
     setShowAddFunds(false);
     setAddFundsDraft('');
+    setIncomeSavedFeedback(false);
   };
 
   const toggleIncomeDrawer = () => {
@@ -491,6 +493,29 @@ export default function MoneyView({
         },
       },
     });
+  };
+
+  const handleSaveIncomeAmounts = () => {
+    const val = Math.max(0, Number(parseAmountInput(totalDraft, incomeCurrency).toFixed(2)));
+    const reqSav = Math.max(0, Number(parseAmountInput(savingsDraft, incomeCurrency).toFixed(2)));
+    const clampedSav = Math.min(val, reqSav);
+    const nextSpend = Math.max(0, Number((val - clampedSav).toFixed(2)));
+    const nextDate = val > 0 ? incomeAcc.initialDate || effectiveToday : incomeAcc.initialDate;
+
+    setTotalDraft(formatAmountEditable(val, incomeCurrency));
+    setSavingsDraft(formatAmountEditable(clampedSav, incomeCurrency));
+    onUpdateMoneyPeriod({
+      accounts: {
+        [incomeCurrency]: {
+          initialBalance: val,
+          initialDate: nextDate,
+          savings: clampedSav,
+          spendBudget: nextSpend,
+        },
+      },
+    });
+    setIncomeSavedFeedback(true);
+    setTimeout(() => setIncomeSavedFeedback(false), 1800);
   };
 
   const handleSubmitExpense = (e) => {
@@ -771,6 +796,25 @@ export default function MoneyView({
                       <strong>{formatCurrency(incomeAcc.baseSpendBudget, incomeCurrency)}</strong> ({incomeSpendPct}%)
                     </span>
                   </div>
+                </div>
+
+                {/* Botón Guardar justo después del recuadro de ahorros */}
+                <div className="money-drawer-save-row">
+                  <SpringButton
+                    type="button"
+                    id="btn-save-income-amounts"
+                    className={`btn-primary money-drawer-save-btn ${incomeSavedFeedback ? 'is-saved' : ''}`}
+                    onClick={handleSaveIncomeAmounts}
+                  >
+                    <CheckCircle2 size={16} />
+                    {incomeSavedFeedback
+                      ? isEs
+                        ? `¡Guardado (${incomeMeta.short})!`
+                        : `Saved (${incomeMeta.short})!`
+                      : isEs
+                        ? 'Guardar'
+                        : 'Save'}
+                  </SpringButton>
                 </div>
 
                 {/* Selector de moneda ABAJO dentro del mismo recuadro */}
